@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Nihongo Learner</title>
+	<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+	<style>
+:root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#9ca3af; --accent:#22c55e; --accent-2:#3b82f6; --danger:#ef4444; --border:#1f2937; }
+*{ box-sizing:border-box; } html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); font-family:'Noto Sans JP',Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+.app-header{ display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); }
+.app-main{ max-width:1100px; margin:24px auto; padding:0 16px; display:grid; gap:16px; }
+.card{ background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.01)); border:1px solid var(--border); border-radius:12px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,0.25); }
+.tabs{ display:flex; gap:8px; flex-wrap:wrap; }
+.tab-btn{ background:#0b1220; color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; cursor:pointer; }
+.tab-btn.active{ border-color:var(--accent-2); color:#fff; background:#0e1a35; }
+button{ cursor:pointer; } button.primary{ background:var(--accent); color:#0b1422; border:none; padding:10px 14px; border-radius:8px; font-weight:600; }
+button.secondary{ background:transparent; color:var(--text); border:1px solid var(--border); padding:10px 14px; border-radius:8px; }
+.auth-buttons{ display:flex; gap:8px; margin:8px 0 12px; }
+.experience-picker .levels{ display:flex; gap:8px; }
+.level-btn{ background:#0b1220; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:10px 14px; }
+.practice-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; }
+.practice-item{ border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; background:#0b1220; }
+.practice-item .jp{ font-size:28px; margin-bottom:4px; }
+.practice-item .en{ color:var(--muted); }
+.qa{ display:grid; gap:12px; }
+.qa .prompt{ font-size:22px; }
+.qa input[type="text"]{ width:100%; padding:10px 12px; background:#0b1220; border:1px solid var(--border); border-radius:8px; color:var(--text); }
+.qa .actions{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.badge{ display:inline-flex; align-items:center; gap:6px; padding:6px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
+.badge.success{ border-color:#14532d; color:#86efac; } .badge.danger{ border-color:#3f1f1f; color:#fca5a5; }
+.score-box{ display:flex; gap:12px; align-items:center; margin-top:10px; } .score{ font-weight:700; color:var(--accent-2); }
+.kana-legend{ display:flex; gap:6px; flex-wrap:wrap; color:var(--muted); font-size:12px; }
+.modal{ position:fixed; inset:0; background:rgba(0,0,0,0.6); display:grid; place-items:center; padding:16px; }
+.modal .modal-content{ background:#0b1220; border:1px solid var(--border); border-radius:12px; max-width:720px; width:100%; padding:16px; }
+.character-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; max-height:420px; overflow:auto; margin-top:10px; }
+.character-card{ border:1px solid var(--border); border-radius:8px; padding:10px; background:#0b1628; display:grid; gap:6px; }
+.character-card h4{ margin:0; } .character-card small{ color:var(--muted); }
+.character-card button{ justify-self:end; }
+.hidden{ display:none !important; }
+.app-footer{ color:var(--muted); text-align:center; padding:10px 16px; border-top:1px solid var(--border); }
+.form-grid{ display:grid; gap:10px; } .field{ display:grid; gap:6px; }
+ruby { 
+    font-size: 24px;
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: bottom;
+    line-height: 1.5;
+    margin: 0.25em 0;
+}
+rt {
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+    display: block;
+    line-height: 1;
+    padding-bottom: 0.15em;
+}
+.jp ruby { font-size: 28px; }
+.jp rt { font-size: 16px; }
+.model-box{ border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#0b1220; }
+audio{ width:100%; }
+	</style>
+	<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+</head>
+<body>
+	<header class="app-header">
+		<h1>Nihongo Learner</h1>
+		<div class="user-controls">
+      <button id="btn-login" class="primary">Sign in</button>
+      <span id="user-greeting" class="hidden"></span>
+      <button id="btn-change-level" class="secondary hidden">Change Level</button>
+      <button id="btn-logout" class="secondary hidden">Logout</button>
+		</div>
+	</header>
+
+	<main class="app-main">
+		<section id="onboarding" class="card">
+			<h2>Welcome!</h2>
+			<p>Sign in and tell us your experience level to begin.</p>
+			<div class="auth-buttons">
+                <!-- Google login removed by request -->
+				<button id="auth-phone" class="secondary">Continue with Phone</button>
+			</div>
+			<div id="experience-picker" class="experience-picker hidden">
+				<h3>Select your level</h3>
+				<div class="levels">
+					<button data-level="beginner" class="level-btn">Beginner</button>
+					<button data-level="intermediate" class="level-btn">Intermediate</button>
+					<button data-level="advanced" class="level-btn">Advanced</button>
+				</div>
+			</div>
+		</section>
+
+		<section id="sections" class="hidden">
+			<nav id="section-tabs" class="tabs"></nav>
+			<div id="section-content" class="card"></div>
+		</section>
+	</main>
+
+	<!-- Character Picker Modal -->
+	<div id="character-modal" class="modal hidden" role="dialog" aria-modal="true">
+		<div class="modal-content">
+			<h3>Choose your speaking test conductor</h3>
+			<input id="character-search" type="text" placeholder="Search characters or anime..." />
+			<div id="character-list" class="character-list"></div>
+			<div class="modal-actions">
+				<button id="character-cancel" class="secondary">Cancel</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Phone Auth Modal -->
+	<div id="phone-modal" class="modal hidden" role="dialog" aria-modal="true">
+		<div class="modal-content">
+			<h3>Phone Sign In</h3>
+			<div id="phone-step-number" class="form-grid">
+				<div class="field">
+					<label>Mobile number (E.164, e.g., +15551234567)</label>
+					<input id="phone-input" type="tel" placeholder="+819012345678" />
+				</div>
+				<button id="phone-send-otp" class="primary">Send OTP</button>
+			</div>
+			<div id="phone-step-otp" class="form-grid hidden">
+				<div class="field">
+					<label>Enter OTP</label>
+					<input id="otp-input" type="text" maxlength="6" placeholder="6-digit code" />
+				</div>
+				<button id="otp-verify" class="primary">Verify</button>
+			</div>
+			<div id="phone-step-profile" class="form-grid hidden">
+				<div class="field"><label>Name</label><input id="prof-name" type="text" placeholder="Your name" /></div>
+				<div class="field">
+					<label>Age (Must be 15 or older)</label>
+					<input id="prof-age" type="number" min="15" max="120" placeholder="Enter your age (15-120)" />
+				</div>
+				<button id="profile-save" class="primary">Continue</button>
+			</div>
+			<div class="modal-actions">
+				<button id="phone-cancel" class="secondary">Cancel</button>
+			</div>
+		</div>
+	</div>
+
+	<footer class="app-footer">
+		<small>Use licensed audio clips and 3D models. Place assets locally and set URLs below. Run via a local server.</small>
+	</footer>
+
+	<script>
+/* ---------- Embedded Data ---------- */
+window.KANA_DATA = {
+  hiragana: [
+    { jp:"あ",ro:"a"},{ jp:"い",ro:"i"},{ jp:"う",ro:"u"},{ jp:"え",ro:"e"},{ jp:"お",ro:"o"},
+    { jp:"か",ro:"ka"},{ jp:"き",ro:"ki"},{ jp:"く",ro:"ku"},{ jp:"け",ro:"ke"},{ jp:"こ",ro:"ko"},
+    { jp:"さ",ro:"sa"},{ jp:"し",ro:"shi"},{ jp:"す",ro:"su"},{ jp:"せ",ro:"se"},{ jp:"そ",ro:"so"},
+    { jp:"た",ro:"ta"},{ jp:"ち",ro:"chi"},{ jp:"つ",ro:"tsu"},{ jp:"て",ro:"te"},{ jp:"と",ro:"to"},
+    { jp:"な",ro:"na"},{ jp:"に",ro:"ni"},{ jp:"ぬ",ro:"nu"},{ jp:"ね",ro:"ne"},{ jp:"の",ro:"no"},
+    { jp:"は",ro:"ha"},{ jp:"ひ",ro:"hi"},{ jp:"ふ",ro:"fu"},{ jp:"へ",ro:"he"},{ jp:"ほ",ro:"ho"},
+    { jp:"ま",ro:"ma"},{ jp:"み",ro:"mi"},{ jp:"む",ro:"mu"},{ jp:"め",ro:"me"},{ jp:"も",ro:"mo"},
+    { jp:"や",ro:"ya"},{ jp:"ゆ",ro:"yu"},{ jp:"よ",ro:"yo"},
+    { jp:"ら",ro:"ra"},{ jp:"り",ro:"ri"},{ jp:"る",ro:"ru"},{ jp:"れ",ro:"re"},{ jp:"ろ",ro:"ro"},
+    { jp:"わ",ro:"wa"},{ jp:"を",ro:"wo"},{ jp:"ん",ro:"n"}
+  ],
+  katakana: [
+    { jp:"ア",ro:"a"},{ jp:"イ",ro:"i"},{ jp:"ウ",ro:"u"},{ jp:"エ",ro:"e"},{ jp:"オ",ro:"o"},
+    { jp:"カ",ro:"ka"},{ jp:"キ",ro:"ki"},{ jp:"ク",ro:"ku"},{ jp:"ケ",ro:"ke"},{ jp:"コ",ro:"ko"},
+    { jp:"サ",ro:"sa"},{ jp:"シ",ro:"shi"},{ jp:"ス",ro:"su"},{ jp:"セ",ro:"se"},{ jp:"ソ",ro:"so"},
+    { jp:"タ",ro:"ta"},{ jp:"チ",ro:"chi"},{ jp:"ツ",ro:"tsu"},{ jp:"テ",ro:"te"},{ jp:"ト",ro:"to"},
+    { jp:"ナ",ro:"na"},{ jp:"ニ",ro:"ni"},{ jp:"ヌ",ro:"nu"},{ jp:"ネ",ro:"ne"},{ jp:"ノ",ro:"no"},
+    { jp:"ハ",ro:"ha"},{ jp:"ヒ",ro:"hi"},{ jp:"フ",ro:"fu"},{ jp:"ヘ",ro:"he"},{ jp:"ホ",ro:"ho"},
+    { jp:"マ",ro:"ma"},{ jp:"ミ",ro:"mi"},{ jp:"ム",ro:"mu"},{ jp:"メ",ro:"me"},{ jp:"モ",ro:"mo"},
+    { jp:"ヤ",ro:"ya"},{ jp:"ユ",ro:"yu"},{ jp:"ヨ",ro:"yo"},
+    { jp:"ラ",ro:"ra"},{ jp:"リ",ro:"ri"},{ jp:"ル",ro:"ru"},{ jp:"レ",ro:"re"},{ jp:"ロ",ro:"ro"},
+    { jp:"ワ",ro:"wa"},{ jp:"ヲ",ro:"wo"},{ jp:"ン",ro:"n"}
+  ]
+};
+window.NUMBERS_DATA = [
+  { jp:"零", reading:"れい", en:"0", alt:"ゼロ"},
+  { jp:"一", reading:"いち", en:"1"},
+  { jp:"二", reading:"に", en:"2"},
+  { jp:"三", reading:"さん", en:"3"},
+  { jp:"四", reading:"よん", en:"4", alt:"し"},
+  { jp:"五", reading:"ご", en:"5"},
+  { jp:"六", reading:"ろく", en:"6"},
+  { jp:"七", reading:"なな", en:"7", alt:"しち"},
+  { jp:"八", reading:"はち", en:"8"},
+  { jp:"九", reading:"きゅう", en:"9", alt:"く"},
+  { jp:"十", reading:"じゅう", en:"10"}
+];
+window.WORDS_DATA = {
+  beginner: [
+    { jp:"水", en:"water", reading:"みず" }, 
+    { jp:"学校", en:"school", reading:"がっこう" },
+    { jp:"先生", en:"teacher", reading:"せんせい" }, 
+    { jp:"猫", en:"cat", reading:"ねこ" }, 
+    { jp:"犬", en:"dog", reading:"いぬ" }
+  ],
+  intermediate: {
+    words: [
+      { jp:"経験", en:"experience", reading:"けいけん" },
+      { jp:"練習", en:"practice", reading:"れんしゅう" },
+      { jp:"必要", en:"necessary", reading:"ひつよう" }
+    ],
+    sentences: [
+      { jp:"日本語の勉強は楽しいと思います。", en:"I think studying Japanese is fun.", reading:"にほんご の べんきょう は たのしい と おもいます。" }
+    ]
+  },
+  advanced: { sentences: [], paragraphs: [] }
+};
+
+/* ---------- App ---------- */
+(function(){
+  // Configuration: If you have a server endpoint that can send SMS, set SMS_API_URL to it.
+  // The endpoint should accept POST { phone: "+8190...", otp: "123456" } and return 200 on success.
+  // Example: window.SMS_API_URL = 'https://your-server.example.com/send-otp';
+  window.SMS_API_URL = ""; // <-- set this to your server URL to send real SMS
+
+  const els = {
+    loginBtn: document.getElementById("btn-login"),
+    changeLevelBtn: document.getElementById("btn-change-level"),
+    logoutBtn: document.getElementById("btn-logout"),
+    greet: document.getElementById("user-greeting"),
+    onboarding: document.getElementById("onboarding"),
+    authGoogle: document.getElementById("auth-google"),
+    authPhone: document.getElementById("auth-phone"),
+    expPicker: document.getElementById("experience-picker"),
+    sectionsWrap: document.getElementById("sections"),
+    tabs: document.getElementById("section-tabs"),
+    content: document.getElementById("section-content"),
+    charModal: document.getElementById("character-modal"),
+    charSearch: document.getElementById("character-search"),
+    charList: document.getElementById("character-list"),
+    charCancel: document.getElementById("character-cancel"),
+    phoneModal: document.getElementById("phone-modal"),
+    phoneCancel: document.getElementById("phone-cancel"),
+    phoneStepNumber: document.getElementById("phone-step-number"),
+    phoneStepOtp: document.getElementById("phone-step-otp"),
+    phoneStepProfile: document.getElementById("phone-step-profile"),
+    phoneInput: document.getElementById("phone-input"),
+    phoneSendOtp: document.getElementById("phone-send-otp"),
+    otpInput: document.getElementById("otp-input"),
+    otpVerify: document.getElementById("otp-verify"),
+    profName: document.getElementById("prof-name"),
+    profAge: document.getElementById("prof-age"),
+    profileSave: document.getElementById("profile-save")
+  };
+
+  const STORAGE = { user:"nl_user", lastSeen:"nl_last_seen", learned:"nl_learned", character:"nl_character" };
+
+  const app = {
+    user: load(STORAGE.user,null),
+    level: null,
+    sections: [],
+    sectionIndex: 0,
+    largeWords: [],
+    speakingCharacter: load(STORAGE.character,null)
+  };
+
+  // Conversation state
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  app.convo = { running:false, idx:0, turns:[], script:[] };
+
+  // Media fallbacks
+  const DEFAULT_MODEL = "https://modelviewer.dev/shared-assets/models/Astronaut.glb";
+  // 50-character list - voiceClips removed, using text-to-speech instead
+  let CHARACTER_DATA = [
+    { name:"Gojo Satoru", anime:"Jujutsu Kaisen", modelUrl:"assets/models/gojo/scene.gltf" },
+    { name:"Yuji Itadori", anime:"Jujutsu Kaisen", modelUrl:"assets/models/itadori/scene.gltf" },
+    { name:"Tanjiro Kamado", anime:"Demon Slayer", modelUrl:"assets/models/tanjiro/scene.gltf" },
+    { name:"Levi Ackerman", anime:"Attack on Titan", modelUrl:"assets/models/levi/scene.gltf" },
+    { name:"Monkey D. Luffy", anime:"One Piece", modelUrl:"assets/models/luffy/scene.gltf" },
+    { name:"Naruto Uzumaki", anime:"Naruto", modelUrl:"assets/models/naruto/scene.gltf" },
+    { name:"Goku", anime:"Dragon Ball", modelUrl:"assets/models/goku/scene.gltf" },
+    { name:"Saber (Artoria Pendragon)", anime:"Fate/stay night", modelUrl:"assets/models/saber/scene.gltf" },
+    // Sukuna model entry for speaking test
+    { name: "Sukuna", anime: "Jujutsu Kaisen", modelUrl: "assets/models/sukuna/scene.gltf" }
+  ];
+
+  // ---------- Boot ----------
+  window.addEventListener("load", () => {
+    if (window.speechSynthesis) { 
+      // Initialize voices when they become available
+      window.speechSynthesis.onvoiceschanged = () => {
+        app.voices = {
+          ja: speechSynthesis.getVoices().find(v => v.lang.startsWith("ja")),
+          en: speechSynthesis.getVoices().find(v => v.lang.startsWith("en"))
+        };
+      };
+      // Try to get voices immediately in case they're already loaded
+      app.voices = {
+        ja: speechSynthesis.getVoices().find(v => v.lang.startsWith("ja")),
+        en: speechSynthesis.getVoices().find(v => v.lang.startsWith("en"))
+      };
+    }
+    // Set default 3D model as speaking test conductor
+    app.speakingCharacter = { 
+      name: "Default Speaker",
+      anime: "Basic 3D Model",
+      modelUrl: DEFAULT_MODEL
+    };
+    save(STORAGE.character, app.speakingCharacter);
+    app.largeWords = generateFallbackLargeWords();
+    init();
+  });
+
+  function init(){
+    setupAuth();
+    setupExperience();
+    setupCharacterModal();
+    refreshHeader();
+    if (app.user?.level) { app.level = app.user.level; buildSections(app.level); showSectionsUI(); }
+  }
+
+  // ---------- Storage ----------
+  function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+  function load(k,f){ try{ const v = localStorage.getItem(k); return v?JSON.parse(v):f; }catch{ return f; } }
+
+  // ---- User-scoped storage (preserve per account) ----
+  function userNamespace() { return app.user?.phone || "guest"; }  // Use phone number as namespace
+  function loadNS(key, fallback) { 
+    // Try to load from phone-based global storage first
+    if (app.user?.phone) {
+      const globalKey = `global::${app.user.phone}::${key}`;
+      const globalData = localStorage.getItem(globalKey);
+      if (globalData) {
+        try {
+          return JSON.parse(globalData);
+        } catch(e) {}
+      }
+    }
+    // Fall back to local device storage
+    return load(`${userNamespace()}::${key}`, fallback); 
+  }
+  function saveNS(key, value) { 
+    // Save to both phone-based global storage and local device storage
+    if (app.user?.phone) {
+      const globalKey = `global::${app.user.phone}::${key}`;
+      try {
+        localStorage.setItem(globalKey, JSON.stringify(value));
+      } catch(e) {
+        console.warn('Failed to save to global storage:', e);
+      }
+    }
+    return save(`${userNamespace()}::${key}`, value); 
+  }
+  function migrateIfNeeded() {
+    if (!app.user?.phone) return;
+    
+    // Check for existing global data
+    const globalPrefix = `global::${app.user.phone}::`;
+    let hasGlobalData = false;
+    for (let i = 0; i < localStorage.length; i++) {
+      if (localStorage.key(i).startsWith(globalPrefix)) {
+        hasGlobalData = true;
+        break;
+      }
+    }
+
+    // If no global data exists, migrate local data to global
+    if (!hasGlobalData) {
+      const learnedKey = `${userNamespace()}::${STORAGE.learned}`;
+      const lastSeenKey = `${userNamespace()}::${STORAGE.lastSeen}`;
+      const userDataKey = `${userNamespace()}::${STORAGE.userData}`;
+
+      // Migrate learned data
+      const learned = load(STORAGE.learned, null);
+      if (learned) saveNS(STORAGE.learned, learned);
+
+      // Migrate last seen data
+      const lastSeen = load(STORAGE.lastSeen, null);
+      if (lastSeen) saveNS(STORAGE.lastSeen, lastSeen);
+
+      // Migrate user data
+      const userData = load(userDataKey, null);
+      if (userData) saveNS(STORAGE.userData, userData);
+    }
+  }
+
+  // ---------- Auth ----------
+  function setupAuth(){
+    els.loginBtn.addEventListener("click", ()=>{ els.onboarding.classList.remove("hidden"); els.expPicker.classList.toggle("hidden", !app.user); });
+    if (els.authGoogle) {
+      // removed: Google login option is disabled/removed
+      els.authGoogle.remove();
+    }
+    if (els.authPhone) els.authPhone.addEventListener("click", openPhoneFlow);
+    els.logoutBtn.addEventListener("click", doLogout);
+    // Change level button: allow logged-in users to pick a different level any time
+    if (els.changeLevelBtn) {
+      els.changeLevelBtn.addEventListener('click', ()=>{
+        // Show the onboarding experience picker so the user can change level
+        els.onboarding.classList.remove('hidden');
+        els.expPicker.classList.remove('hidden');
+        // hide the main sections while selecting
+        if (els.sectionsWrap) els.sectionsWrap.classList.add('hidden');
+        // scroll to top to make picker visible on mobile
+        try{ window.scrollTo({ top:0, behavior:'smooth' }); }catch(e){ window.scrollTo(0,0); }
+      });
+    }
+  }
+  function doLogout(){ 
+    // Save current state before logout
+    if (app.user && app.user.id) {
+      const userData = {
+        level: app.level,
+        lastSection: app.sectionIndex,
+        learnedItems: loadNS(STORAGE.learned, { words: [], kana: [], nums: [] })
+      };
+      saveNS(STORAGE.userData, userData);
+    }
+    
+    // Clear app state
+    localStorage.removeItem(STORAGE.user); 
+    localStorage.removeItem(STORAGE.character); 
+    app.user = null; 
+    app.level = null; 
+    app.sections = []; 
+    app.sectionIndex = 0; 
+    app.speakingCharacter = null; 
+    
+    // Hide sections and show onboarding
+    document.getElementById("sections").classList.add("hidden"); 
+    document.getElementById("onboarding").classList.remove("hidden"); 
+    refreshHeader(); 
+  }
+  function openPhoneFlow(){ els.phoneModal.classList.remove("hidden"); setPhoneStep("number"); }
+  function closePhoneFlow(){ els.phoneModal.classList.add("hidden"); }
+  function setPhoneStep(step){ els.phoneStepNumber.classList.toggle("hidden", step!=="number"); els.phoneStepOtp.classList.toggle("hidden", step!=="otp"); els.phoneStepProfile.classList.toggle("hidden", step!=="profile"); }
+  let mockOtpCode="";
+  els.phoneSendOtp.addEventListener("click", async ()=>{
+    const raw = (els.phoneInput.value||"").trim();
+    let normalized = raw.replace(/[^\d+]/g,"");
+    if (normalized.startsWith("00")) normalized = "+" + normalized.slice(2);
+    if (!normalized.startsWith("+") && /^\d{7,15}$/.test(normalized)) normalized = "+" + normalized;
+    if (!/^\+\d{7,15}$/.test(normalized)) { alert("Enter a valid phone number in E.164 format, e.g., +15551234567"); return; }
+    els.phoneInput.value = normalized;
+
+    // Generate OTP locally (6 digits)
+    mockOtpCode = ("" + Math.floor(100000 + Math.random() * 900000)).slice(0,6);
+
+    // If an SMS API endpoint is configured, POST the OTP to that endpoint so it sends the SMS.
+    // The endpoint should accept JSON { phone, otp } and return HTTP 200 on success.
+    async function sendOtpToPhone(phone, otp) {
+      if (!window.SMS_API_URL) return { ok: false, reason: 'no-api' };
+      try {
+        const res = await fetch(window.SMS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: phone, otp: otp })
+        });
+        if (res.ok) return { ok: true };
+        const text = await res.text().catch(()=>null);
+        return { ok: false, reason: text || res.status };
+      } catch (e) {
+        return { ok: false, reason: e.message || String(e) };
+      }
+    }
+
+    if (window.SMS_API_URL) {
+      // Attempt to send OTP via configured server
+      const sendResult = await sendOtpToPhone(normalized, mockOtpCode);
+      if (sendResult.ok) {
+        alert('OTP sent to ' + normalized + '. Please check your phone.');
+        setPhoneStep('otp');
+        return;
+      } else {
+        // fallback: show error and continue with demo OTP for testing
+        console.warn('Failed to send OTP via SMS API:', sendResult.reason);
+        alert('Failed to send OTP to phone: ' + (sendResult.reason || 'unknown') + '\nFalling back to demo OTP shown on this device.');
+      }
+    }
+
+    // Default demo behavior: show OTP in an alert for testing when SMS API not configured
+    alert('Mock OTP (demo): ' + mockOtpCode);
+    setPhoneStep('otp');
+  });
+  els.otpVerify.addEventListener("click", ()=>{ 
+    if(els.otpInput.value.trim()!==mockOtpCode){ alert("Incorrect OTP"); return;} 
+    // If this phone number was used before, restore that user and skip profile step
+    const phone = (els.phoneInput.value||"").trim();
+    const phoneKey = `phone_user_${phone}`;
+    try{
+      const existing = localStorage.getItem(phoneKey);
+      if (existing) {
+        const userObj = JSON.parse(existing);
+        // finish login using stored profile
+        mockLoginFinish(userObj);
+        closePhoneFlow();
+        return;
+      }
+    }catch(e){}
+    // otherwise ask for profile (name/age)
+    setPhoneStep("profile");
+  });
+  els.profileSave.addEventListener("click", ()=>{ 
+    const name = (els.profName.value||"").trim(); 
+    const age = parseInt(els.profAge.value||"0", 10); 
+    const phone = (els.phoneInput.value||"").trim();
+    const phoneKey = `phone_user_${phone}`;
+
+    // Validate name and age range
+    if (!name) { alert("Please enter your name."); return; }
+    if (isNaN(age) || age <= 0 || age > 120) { alert("Please enter a valid age between 1 and 120."); return; }
+    if (age < 15) { alert("Sorry, you must be at least 15 years old to use this application."); return; }
+
+    // Save profile tied to the phone number so subsequent logins skip profile
+    const profile = { name, age, phone };
+    try{ localStorage.setItem(phoneKey, JSON.stringify(profile)); }catch(e){}
+
+    // Proceed with login
+    mockLoginFinish(profile); 
+    closePhoneFlow(); 
+  });
+  els.phoneCancel.addEventListener("click", closePhoneFlow);
+  function mockLoginFinish(profile){
+    // Generate a consistent ID based on name and age to keep same ID across sessions
+    const id = btoa(`${profile.name}-${profile.age}`).replace(/[^a-zA-Z0-9]/g, '');
+    app.user = { id, ...profile };
+    save(STORAGE.user, app.user);
+    
+    // Restore user's saved data
+    const userData = loadNS(STORAGE.userData, {
+      level: null,
+      lastSection: 0,
+      coveredWords: [],
+      testScores: [],
+      learnedItems: { words: [], kana: [], nums: [] }
+    });
+    
+    // Restore user's progress
+    if (userData.level) {
+      app.level = userData.level;
+      app.user.level = userData.level;
+    }
+    
+    // Restore learned items
+    if (userData.learnedItems) {
+      const learned = loadNS(STORAGE.learned, { words: [], kana: [], nums: [] });
+      learned.words = userData.learnedItems.words || [];
+      learned.kana = userData.learnedItems.kana || [];
+      learned.nums = userData.learnedItems.nums || [];
+      saveNS(STORAGE.learned, learned);
+    }
+    
+    migrateIfNeeded();
+    els.expPicker.classList.remove("hidden");
+    refreshHeader();
+    
+    // If user already has a level, build sections and show UI
+    if (app.level) {
+      buildSections(app.level);
+      showSectionsUI();
+      // Restore last active section if available
+      if (userData.lastSection !== undefined && userData.lastSection < app.sections.length) {
+        app.sectionIndex = userData.lastSection;
+        renderTabs();
+        renderActiveSection();
+      }
+    }
+  }
+  function refreshHeader(){
+    if(app.user){
+      els.loginBtn.classList.add("hidden");
+      els.greet.textContent = `Hello, ${app.user.name||"User"}`;
+      els.greet.classList.remove("hidden");
+      els.logoutBtn.classList.remove("hidden");
+      if (els.changeLevelBtn) els.changeLevelBtn.classList.remove('hidden');
+    } else {
+      els.loginBtn.classList.remove("hidden");
+      els.greet.classList.add("hidden");
+      els.logoutBtn.classList.add("hidden");
+      if (els.changeLevelBtn) els.changeLevelBtn.classList.add('hidden');
+    }
+  }
+
+  // ---------- Experience ----------
+  function setupExperience(){ 
+    els.expPicker.addEventListener("click",(e)=>{ 
+      const btn=e.target.closest(".level-btn"); 
+      if(!btn) return; 
+      const level=btn.getAttribute("data-level"); 
+      app.level=level; 
+      app.user=app.user||{}; 
+      app.user.level=level; 
+      
+      // Save user data including selected level
+      save(STORAGE.user, app.user);
+      const userData = loadNS(STORAGE.userData, {
+        level: level,
+        lastSection: 0,
+        learnedItems: loadNS(STORAGE.learned, { words: [], kana: [], nums: [] })
+      });
+      userData.level = level;
+      saveNS(STORAGE.userData, userData);
+      
+      buildSections(level); 
+      showSectionsUI(); 
+    }); 
+  }
+  function buildSections(level){
+    const common = [
+      { id:"words", label:"Words", render: renderWords },
+      { id:"sentences", label:"Short Sentences", render: renderSentences },
+      { id:"test", label:"Test", render: renderIntermediateTest },
+      { id:"speaking", label:"Speaking Test (Conversation + 3D + Voice)", render: renderSpeakingTest },
+      { id:"covered", label:"Covered Words", render: renderCoveredWords },
+      { id:"kana-letters", label:"Kana (Hiragana & Katakana)", render: renderKanaLetters }
+    ];
+    if(level==="beginner"){
+      app.sections = [
+        { id:"alphabets", label:"Alphabets", render: renderAlphabets },
+        { id:"alphabets-test", label:"Alphabet Test", render: renderAlphabetTest },
+        { id:"numbers", label:"Numbers", render: renderNumbers },
+        { id:"mix-test", label:"Mixed Test", render: renderMixedTest },
+        ...common
+      ];
+    } else if(level==="intermediate"){ app.sections = [...common]; }
+    else { app.sections = [{ id:"sentences", label:"Sentences", render: renderSentences }, { id:"paragraphs", label:"Paragraphs", render: renderParagraphs }, ...common.slice(1)]; }
+    app.sectionIndex = 0;
+  }
+  function showSectionsUI(){ els.onboarding.classList.add("hidden"); els.sectionsWrap.classList.remove("hidden"); renderTabs(); renderActiveSection(); }
+  function renderTabs(){ els.tabs.innerHTML=""; app.sections.forEach((s,i)=>{ const b=document.createElement("button"); b.className="tab-btn"+(i===app.sectionIndex?" active":""); b.textContent=s.label; b.addEventListener("click",()=>{ app.sectionIndex=i; renderTabs(); renderActiveSection(); }); els.tabs.appendChild(b); }); }
+  function renderActiveSection(){ const curr=app.sections[app.sectionIndex]; els.content.innerHTML=""; curr.render(els.content); }
+
+  // ---------- Helpers ----------
+  function flipPrompt(p=0.5){ return Math.random()<p; }
+  function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  function avoidSet(type){ const last = loadNS(STORAGE.lastSeen,{ words:[], kana:[], nums:[] }); return new Set(last[type]||[]); }
+  function storeLast(type, keys){ const last = loadNS(STORAGE.lastSeen,{ words:[], kana:[], nums:[] }); last[type]=keys.slice(-200); saveNS(STORAGE.lastSeen,last); }
+  function pickUnique(items, count, key=(x)=>JSON.stringify(x), exclude=new Set()){ const avail = items.filter(x=>!exclude.has(key(x))); const sh = [...avail].sort(()=>Math.random()-0.5); return sh.slice(0, Math.min(count, sh.length)); }
+  function rubyJP(jp, reading){ 
+    // If no reading is provided, return just the Japanese text
+    if (!reading) return jp;
+    
+    // If the text contains multiple characters, wrap each one in ruby tags
+    if (jp.length > 1) {
+      const chars = jp.split('');
+      const readings = reading.split('');
+      return chars.map((char, i) => `<ruby><rb>${char}</rb><rt>${readings[i] || ''}</rt></ruby>`).join('');
+    }
+    
+    // For single character, wrap in ruby tags
+    return `<ruby><rb>${jp}</rb><rt>${reading}</rt></ruby>`;
+  }
+  function speak(text, lang="ja-JP") {
+    if (!window.speechSynthesis) {
+      console.warn("Speech synthesis not supported");
+      return Promise.reject("Speech synthesis not supported");
+    }
+    
+    // Clean up the text by removing HTML tags
+    text = text.replace(/<[^>]+>/g, '');
+    
+    return new Promise((resolve, reject) => {
+      try {
+        // Cancel any ongoing speech
+        speechSynthesis.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = lang;
+        
+        // Select appropriate voice
+        let voice;
+        if (lang.startsWith('ja')) {
+          voice = app.voices?.ja || speechSynthesis.getVoices().find(v => v.lang.startsWith('ja'));
+        } else if (lang.startsWith('en')) {
+          voice = app.voices?.en || speechSynthesis.getVoices().find(v => v.lang.startsWith('en'));
+        }
+        
+        if (voice) {
+          utterance.voice = voice;
+        }
+        
+        // Set up event handlers
+        utterance.onend = () => {
+          console.log('Speech completed successfully');
+          resolve();
+        };
+        
+        utterance.onerror = (event) => {
+          console.error('Speech synthesis error:', event);
+          reject(event);
+        };
+        
+        // Speak with a small delay to ensure proper setup
+        setTimeout(() => {
+          try {
+            speechSynthesis.speak(utterance);
+            
+            // Workaround for Chrome bug where speech sometimes stops
+            const intervalId = setInterval(() => {
+              if (speechSynthesis.paused) {
+                speechSynthesis.resume();
+              }
+            }, 1000);
+            
+            utterance.onend = () => {
+              clearInterval(intervalId);
+              resolve();
+            };
+            
+          } catch (err) {
+            console.error('Failed to start speech:', err);
+            reject(err);
+          }
+        }, 100);
+        
+      } catch (err) {
+        console.error('Speech synthesis setup error:', err);
+        reject(err);
+      }
+    });
+  }
+  function startRecognition(lang="ja-JP"){ if(!Rec){ alert("Speech recognition not supported."); return null; } const rec=new Rec(); rec.lang=lang; rec.interimResults=false; rec.maxAlternatives=1; return rec; }
+  function keywordScore(userText, keywords){ 
+    const t=(userText||"").toLowerCase().trim();
+    
+    // If no keywords expected (e.g., farewell), accept any response
+    if (!keywords || keywords.length === 0) return t ? 1.0 : 0; 
+    
+    // If user provided any response at all, give them credit
+    // The speaking test is about conversation practice, not perfect keyword matching
+    if (!t) return 0; // No speech = 0 score
+    
+    // Count keyword hits
+    let hits=0; 
+    keywords.forEach(k=>{ 
+      if(t.includes(k.toLowerCase())) hits++; 
+    });
+    
+    // If any keywords found, return the score
+    if (hits > 0) {
+      return Math.min(hits / keywords.length, 1.0);
+    }
+    
+    // Check for common greeting/affirmative responses in English
+    // These should count as valid responses for greeting questions
+    if (keywords.length > 0 && (keywords.includes("元気") || keywords.includes("はい") || keywords.includes("いい"))) {
+      // For greeting questions, accept English responses like "hello", "hi", "good", "fine", "well", "yes", "ok"
+      if (t.match(/\b(hello|hi|hey|good|fine|well|great|thanks|thank you|ok|okay|yes|yeah|sure|sounds good|i am|i'm|i do|that's good)\b/)) {
+        return 0.7; // Give credit for English greeting responses
+      }
+    }
+    
+    // For any other response, give partial credit (0.4) since user DID speak something
+    // This keeps the conversation flowing instead of getting stuck asking for repeats
+    return 0.4;
+  }
+
+  // ---------- Fallback word pool ----------
+  function generateFallbackLargeWords(){
+    const nouns = [
+      ["本","book","ほん"],["車","car","くるま"],["電車","train","でんしゃ"],["海","sea","うみ"],["空","sky","そら"],
+      ["雨","rain","あめ"],["雪","snow","ゆき"],["風","wind","かぜ"],["町","town","まち"],["道","road","みち"],
+      ["家","house","いえ"],["店","shop","みせ"],["映画","movie","えいが"],["音楽","music","おんがく"],["料理","cooking","りょうり"],
+      ["朝","morning","あさ"],["夜","night","よる"],["仕事","work","しごと"],["休み","holiday","やすみ"],["友達","friend","ともだち"],
+      ["先生","teacher","せんせい"],["学生","student","がくせい"],["公園","park","こうえん"],["山","mountain","やま"],["川","river","かわ"],
+      ["日本語","Japanese","にほんご"],["問題","problem","もんだい"],["答え","answer","こたえ"],["時間","time","じかん"],["季節","season","きせつ"]
+    ].map(([jp,en,reading])=>({ jp,en,reading,pos:"noun" }));
+    const verbs = [
+      ["食べる","eat","たべる"],["飲む","drink","のむ"],["読む","read","よむ"],["書く","write","かく"],["見る","see/watch","みる"],
+      ["聞く","listen","きく"],["話す","speak","はなす"],["走る","run","はしる"],["歩く","walk","あるく"],["買う","buy","かう"],
+      ["使う","use","つかう"],["学ぶ","learn","まなぶ"],["教える","teach","おしえる"],["考える","think","かんがえる"],["作る","make","つくる"],
+      ["起きる","wake up","おきる"],["寝る","sleep","ねる"],["遊ぶ","play","あそぶ"],["働く","work","はたらく"],["出かける","go out","でかける"]
+    ].map(([jp,en,reading])=>({ jp,en,reading,pos:"verb" }));
+    const adji = [
+      ["新しい","new","あたらしい"],["古い","old","ふるい"],["大きい","big","おおきい"],["小さい","small","ちいさい"],["高い","expensive/tall","たかい"],
+      ["安い","cheap","やすい"],["速い","fast","はやい"],["遅い","slow","おそい"],["暑い","hot (weather)","あつい"],["寒い","cold (weather)","さむい"]
+    ].map(([jp,en,reading])=>({ jp,en,reading,pos:"adj-i" }));
+    const adjna = [
+      ["便利","convenient","べんり"],["有名","famous","ゆうめい"],["静か","quiet","しずか"],["簡単","easy","かんたん"],["大切","important","たいせつ"]
+    ].map(([jp,en,reading])=>({ jp,en,reading,pos:"adj-na" }));
+    return [...nouns, ...verbs, ...adji, ...adjna];
+  }
+
+  // ---------- Alphabets ----------
+  function renderAlphabets(c){
+    const wrap=document.createElement("div");
+    wrap.innerHTML = `
+      <h3>Hiragana & Katakana</h3>
+      <div class="kana-legend"><span>Tip: Click to hear it.</span></div>
+      <h4>Hiragana</h4><div class="practice-grid" id="hira"></div>
+      <h4>Katakana</h4><div class="practice-grid" id="kata"></div>`;
+    c.appendChild(wrap);
+    const hira=wrap.querySelector("#hira"), kata=wrap.querySelector("#kata");
+    KANA_DATA.hiragana.forEach(k=>hira.appendChild(kanaItem(k)));
+    KANA_DATA.katakana.forEach(k=>kata.appendChild(kanaItem(k)));
+  }
+  function kanaItem(k){ const d=document.createElement("div"); d.className="practice-item"; d.innerHTML=`<div class="jp">${k.jp}</div><div class="en">${k.ro}</div>`; d.addEventListener("click",()=>speakJP(k.jp)); return d; }
+  function renderAlphabetTest(c){
+    const set=avoidSet("kana");
+    const pool=[...KANA_DATA.hiragana, ...KANA_DATA.katakana];
+    const sample=pickUnique(pool,8,x=>x.jp,set);
+    storeLast("kana", sample.map(x=>x.jp));
+    renderQA(c, sample.map(k=>{ const jpFirst=flipPrompt(); return { prompt:jpFirst?k.jp:k.ro, correct:jpFirst?k.ro:k.jp, learnKey:k.jp }; }), "kana");
+  }
+
+  // ---------- Numbers / Mixed ----------
+  function renderNumbers(c){
+    const grid=document.createElement("div"); 
+    grid.className="practice-grid";
+    NUMBERS_DATA.forEach(n=>{ 
+      const d=document.createElement("div"); 
+      d.className="practice-item"; 
+      const swap=flipPrompt();
+      const jpText = `<ruby><rb>${n.jp}</rb><rt>${n.reading}</rt></ruby>${n.alt ? ` / ${n.alt}` : ''}`;
+      d.innerHTML=`
+        <div class="jp">${swap ? n.en : jpText}</div>
+        <div class="en">${swap ? jpText : n.en}</div>
+      `; 
+      d.addEventListener("click",()=>speakJP(n.jp)); 
+      grid.appendChild(d); 
+    });
+    c.appendChild(grid);
+  }
+  function renderMixedTest(c){
+    const setK=avoidSet("kana"), setN=avoidSet("nums");
+    const kana=pickUnique([...KANA_DATA.hiragana,...KANA_DATA.katakana],5,x=>x.jp,setK); storeLast("kana", kana.map(x=>x.jp));
+    const nums=pickUnique(NUMBERS_DATA,5,x=>x.jp,setN); storeLast("nums", nums.map(x=>x.jp));
+    const items=[
+      ...kana.map(k=>{ const jpFirst=flipPrompt(); return { prompt:jpFirst?k.jp:k.ro, correct:jpFirst?k.ro:k.jp, learnKey:k.jp }; }),
+      ...nums.map(n=>{ const jp=n.jp.split(" ")[0]; const jpFirst=flipPrompt(); return { prompt:jpFirst?jp:n.en, correct:jpFirst?n.en:jp, learnKey:jp }; })
+    ];
+    renderQA(c, items, null);
+  }
+
+  // ---------- Words / Covered ----------
+  function renderWords(c){
+    const pool = app.largeWords.length ? app.largeWords : (app.level==="beginner"?WORDS_DATA.beginner:WORDS_DATA.intermediate.words);
+    const sample = shuffle(pickUnique(pool, 120, x=>x.jp, avoidSet("words"))).slice(0, 30);
+    storeLast("words", sample.map(x=>x.jp));
+    const grid=document.createElement("div"); 
+    grid.className="practice-grid";
+    sample.forEach(w=>{ 
+      const swap=flipPrompt(0.4); 
+      const d=document.createElement("div"); 
+      d.className="practice-item"; 
+      const jpText = w.reading ? `<ruby><rb>${w.jp}</rb><rt>${w.reading}</rt></ruby>` : w.jp;
+      d.innerHTML=`
+        <div class="jp">${swap ? w.en : jpText}</div>
+        <div class="en">${swap ? jpText : w.en}</div>
+      `; 
+      d.addEventListener("click", ()=>speakJP(w.jp)); 
+      grid.appendChild(d); 
+    });
+    c.appendChild(grid);
+  }
+  function renderCoveredWords(c){
+    const learned = loadNS(STORAGE.learned, { words:[], kana:[], nums:[] });
+    const words = (learned.words || []).slice(-500);
+    if (!words.length) { const p=document.createElement("div"); p.className="badge"; p.textContent="No words covered yet. Finish a test to record them here."; c.appendChild(p); return; }
+    const grid=document.createElement("div"); grid.className="practice-grid";
+    words.forEach(jp=>{ const d=document.createElement("div"); d.className="practice-item"; d.innerHTML=`<div class="jp">${jp}</div><div class="en">review</div>`; d.addEventListener("click",()=>speakJP(jp)); grid.appendChild(d); });
+    c.appendChild(grid);
+  }
+
+  // ---------- Sentences / Paragraphs ----------
+  function makeShortSentences(k=25){
+    const nouns = app.largeWords.filter(w=>w.pos==="noun");
+    const verbs = app.largeWords.filter(w=>w.pos==="verb");
+    const adjs  = app.largeWords.filter(w=>w.pos==="adj-i"||w.pos==="adj-na");
+    const T = [
+      ({n,v})=>`${rubyJP(n.jp, n.reading)}を${rubyJP(v.jp, v.reading)}。`,
+      ({n,v})=>`${rubyJP(n.jp, n.reading)}は${rubyJP(v.jp, v.reading)}。`,
+      ({a,n})=>`${rubyJP(n.jp, n.reading)}は${rubyJP(a.jp, a.reading)}。`,
+      ({n,v})=>`<ruby><rb>今日</rb><rt>きょう</rt></ruby>は${rubyJP(n.jp, n.reading)}を${rubyJP(v.jp, v.reading)}。`,
+      ({n,v})=>`${rubyJP(n.jp, n.reading)}へ${rubyJP(v.jp, v.reading)}。`,
+      ({n,a})=>`${rubyJP(n.jp, n.reading)}は${rubyJP(a.jp, a.reading)}が、まあまあです。`
+    ];
+    const seen = new Set(); const out = []; let guard = 0;
+    while (out.length < k && guard < k*25) {
+      guard++;
+      const n = nouns.length ? nouns[Math.floor(Math.random()*nouns.length)] : { jp:"日本語", en:"Japanese", reading:"にほんご" };
+      const v = verbs.length ? verbs[Math.floor(Math.random()*verbs.length)] : { jp:"勉強する", en:"study", reading:"べんきょうする" };
+      const a = adjs.length  ? adjs[Math.floor(Math.random()*adjs.length)]   : { jp:"簡単", en:"easy", reading:"かんたん" };
+      const tIndex = Math.floor(Math.random()*T.length);
+      const jp = T[tIndex]({n,v,a});
+      if (seen.has(jp)) continue;
+      seen.add(jp);
+      const enMap = [
+        `I will ${v.en} ${n.en}.`, `${n.en} ${v.en}.`, `${n.en} is ${a.en}.`,
+        `Today I will ${v.en} ${n.en}.`, `Go to ${n.en} and ${v.en}.`, `${n.en} is ${a.en}, but so-so.`
+      ];
+      out.push({ jp, en: enMap[tIndex], readings:[n.reading, v.reading, a.reading].filter(Boolean) });
+    }
+    storeLast("words", out.flatMap(s=>s.readings||[]));
+    return out;
+  }
+  function renderSentences(c){
+    const list = makeShortSentences(25);
+    const grid=document.createElement("div"); grid.className="qa";
+    list.forEach(s=>{
+      const box=document.createElement("div"); box.className="card";
+      const showJPFirst=flipPrompt(0.7);
+      box.innerHTML = `<div class="prompt">${showJPFirst ? s.jp : s.en}</div><div class="badge">Show ${showJPFirst?"English":"Japanese"}</div>`;
+      box.addEventListener("click",()=>{ 
+        const pr=box.querySelector(".prompt"); 
+        if(pr.textContent === s.en) {
+          pr.innerHTML = s.jp;
+          speakJP(s.jp.replace(/<[^>]+>/g, '')); 
+        } else {
+          pr.textContent = s.en;
+        }
+      });
+      grid.appendChild(box);
+    });
+    c.appendChild(grid);
+  }
+  function renderParagraphs(c){
+    // Generate 25 short paragraphs. Each paragraph is composed of several short sentences
+    // produced by makeShortSentences(). We create 25 separate cards so users can expand
+    // and listen to each paragraph individually.
+    const PAR_COUNT = 25;
+    const SENT_PER_PAR = 4; // number of sentences per paragraph
+    const container = document.createElement("div"); container.className = "qa";
+
+    for (let p = 0; p < PAR_COUNT; p++) {
+      const sents = makeShortSentences(SENT_PER_PAR);
+      const jp = sents.map(s => s.jp).join("");
+      const en = sents.map(s => s.en).join(" ");
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      // small helper to produce furigana for a paragraph (lightweight)
+      const jpFuri = jp.replace(/(日本語|勉強する|簡単)/g, m=>{ const map={ "日本語":"にほんご","勉強する":"べんきょうする","簡単":"かんたん" }; return `<ruby><rb>${m}</rb><rt>${map[m]}</rt></ruby>`; });
+
+      card.innerHTML = `<div class="prompt" style="white-space:pre-wrap">${jpFuri}</div><div class="badge">Show English</div>`;
+
+      // Toggle between Japanese (with furigana) and English; when showing Japanese, also speak it
+      card.addEventListener("click", async ()=>{
+        const pr = card.querySelector(".prompt");
+        if (pr.dataset.lang === "en") {
+          pr.dataset.lang = "jp";
+          pr.innerHTML = jpFuri;
+          try { await speakJP(jp.replace(/<[^>]+>/g, '')); } catch(e){}
+        } else {
+          pr.dataset.lang = "en";
+          pr.textContent = en;
+        }
+      });
+
+      container.appendChild(card);
+    }
+
+    c.appendChild(container);
+  }
+
+  // ---------- Test: 20 questions, pass 12 ----------
+  function renderIntermediateTest(c){
+    const vocab = app.largeWords.length ? app.largeWords : WORDS_DATA.intermediate.words;
+    const wordPool = pickUnique(vocab, 120, x=>x.jp, avoidSet("words"));
+    const wordQs = shuffle(wordPool).slice(0, 10).map(w=>{ const jpFirst=flipPrompt(); return { prompt:jpFirst ? rubyJP(w.jp, w.reading) : w.en, correct: jpFirst ? w.en : w.jp, learnKey:w.jp, qtype:"word" }; });
+    const sentObjs = makeShortSentences(30);
+    const sentQs = shuffle(sentObjs).slice(0, 10).map(s=>{ const jpFirst=flipPrompt(); return { prompt: jpFirst ? s.jp : s.en, correct: jpFirst ? s.en : s.jp, learnKey: s.jp, qtype:"sent" }; });
+    const items = shuffle([...wordQs, ...sentQs]).slice(0, 20);
+    renderQA(c, items, "words");
+  }
+  function renderQA(container, items, learnTypeNullable){
+    // Load previous scores if available
+    const userData = loadNS(STORAGE.userData, { testScores: [] });
+    if (!userData.testScores) userData.testScores = [];
+    
+    let score=0, total=items.length;
+    const wrap=document.createElement("div"); wrap.className="qa";
+    const scoreBox=document.createElement("div"); scoreBox.className="score-box";
+    
+    // Show previous best score if available
+    const bestScore = userData.testScores.length > 0 ? 
+      Math.max(...userData.testScores) : 0;
+    
+    scoreBox.innerHTML = `
+      <span class="score">0/${total}</span> 
+      <span class="badge">Answer to score (Pass: 12)</span>
+      ${bestScore > 0 ? `<span class="badge" style="color: var(--accent)">Best: ${bestScore}/${total}</span>` : ''}
+    `;
+    wrap.appendChild(scoreBox);
+    items.forEach(q=>{
+      const row=document.createElement("div"); row.className="card";
+      row.innerHTML = `<div class="prompt">${typeof q.prompt==="string"? q.prompt : String(q.prompt)}</div><input type="text" placeholder="Type your answer (press Enter)" /><div class="actions"><button class="secondary btn-speak">Speak prompt</button><button class="primary btn-check">Check</button><span class="badge result"></span></div>`;
+      const input=row.querySelector("input"); const result=row.querySelector(".result");
+      row.querySelector(".btn-speak").addEventListener("click", ()=>{ const text=row.querySelector(".prompt").textContent; /[\u3040-\u30ff\u4e00-\u9faf]/.test(text)?speakJP(text):speakEN(text); });
+      function onCheck(){ if(row.dataset.done) return; const ans=input.value.trim(); const ok=normalize(ans)===normalize(q.correct); row.dataset.done="1"; if(ok){ score++; result.className="badge success result"; result.textContent="Correct"; } else { result.className="badge danger result"; const plainExpected = (q.correct||"").replace(/<[^>]+>/g, ""); result.textContent=`Expected: ${plainExpected}`; } scoreBox.querySelector(".score").textContent=`${score}/${total}`; }
+      row.querySelector(".btn-check").addEventListener("click", onCheck);
+      input.addEventListener("keydown", e=>{ if(e.key==="Enter") onCheck(); });
+      wrap.appendChild(row);
+    });
+    const finish=document.createElement("div"); const btn=document.createElement("button"); btn.className="primary"; btn.textContent="Finish & Feedback";
+    btn.addEventListener("click",()=>{ const pass = score >= 12; const percent=Math.round((score/total)*100); const fb = pass ? "Passed! New words unlocked." : "Failed. Restudy with new items."; const box=document.createElement("div"); box.className="card"; box.innerHTML = `<h4>Your Score</h4><div class="score-box"><span class="score">${score}/${total} (${percent}%)</span><span class="badge${pass?' success':''}">${fb}</span></div>`; container.appendChild(box); const learned = loadNS(STORAGE.learned,{ words:[], kana:[], nums:[] }); const testedWords = items.filter(i=>i.qtype==="word").map(i=>i.learnKey); learned.words = Array.from(new Set([...(learned.words||[]), ...testedWords])); saveNS(STORAGE.learned, learned); const restart=document.createElement("button"); restart.className="secondary"; restart.textContent= pass ? "Continue (New Words)" : "Restudy (New Words)"; restart.addEventListener("click",()=>{ app.sectionIndex = app.sections.findIndex(s=>s.id==="words"); if(app.sectionIndex<0) app.sectionIndex=0; renderTabs(); renderActiveSection(); }); container.appendChild(restart); });
+    finish.appendChild(btn); wrap.appendChild(finish); container.appendChild(wrap);
+  }
+  function normalize(s){ 
+    // Remove HTML tags (ruby, rb, rt) before normalizing
+    const stripped = (s||"").replace(/<[^>]+>/g, "").toLowerCase().replace(/[\s\u3000]+/g,"").trim(); 
+    return stripped;
+  }
+
+  // ---------- Speaking Test: Conversation (AI shows English in brackets) ----------
+  function setupCharacterModal(){ document.getElementById("character-cancel").addEventListener("click", ()=> els.charModal.classList.add("hidden")); els.charSearch.addEventListener("input", renderCharacterList); }
+  function openCharacterModal(){ els.charSearch.value=""; els.charModal.classList.remove("hidden"); renderCharacterList(); }
+  function renderCharacterList(){ const q=(els.charSearch.value||"").toLowerCase().trim(); els.charList.innerHTML=""; CHARACTER_DATA.filter(c=>c.name.toLowerCase().includes(q)||c.anime.toLowerCase().includes(q)).forEach(c=>{ const card=document.createElement("div"); card.className="character-card"; card.innerHTML = `<h4>${c.name}</h4><small>${c.anime}</small>`; const pick=document.createElement("button"); pick.className="primary"; pick.textContent="Choose"; pick.addEventListener("click",()=>{ app.speakingCharacter=c; save(STORAGE.character,c); els.charModal.classList.add("hidden"); renderActiveSection(); }); card.appendChild(pick); els.charList.appendChild(card); }); }
+  let recognition = null;
+  function initSpeechRecognition() {
+    // Create a persistent recognition instance once and reuse it.
+    if (!recognition && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+      const RecCls = window.SpeechRecognition || window.webkitSpeechRecognition;
+      try {
+        recognition = new RecCls();
+        // Use mixed language recognition to support both English and Japanese responses
+        // This allows users to respond in either language without garbled transcription
+        recognition.lang = "en-US"; // Primary: English (more reliable for mixed language)
+        recognition.interimResults = true; // Show interim results for live feedback
+        recognition.maxAlternatives = 3; // Get multiple alternatives for better accuracy
+        // lightweight handlers so the instance is ready to start quickly
+        recognition.onstart = () => { /* mic started */ };
+        recognition.onend = () => { /* ended */ };
+        recognition.onerror = () => { /* errors handled per-start */ };
+      } catch (e) {
+        recognition = null;
+      }
+    }
+    return recognition;
+  }
+
+  // Ensure microphone access with a user gesture. Uses Permissions API where available
+  // and falls back to getUserMedia. Returns a Promise<boolean>.
+  async function ensureMicrophoneAccess(timeoutMs = 3000) {
+    // If no mediaDevices, can't get mic
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+
+    // First try Permissions API to avoid prompting unnecessarily
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        try {
+          const p = await navigator.permissions.query({ name: 'microphone' });
+          if (p.state === 'granted') return true;
+          if (p.state === 'denied') return false;
+          // if prompt, fall through to getUserMedia which must be called from a user gesture
+        } catch (e) {
+          // some browsers (Safari) may throw for microphone permission queries; fall back
+        }
+      }
+    } catch (e) {}
+
+    // Call getUserMedia directly - must be from user gesture
+    let settled = false;
+    return new Promise((res) => {
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        res(false);
+      }, timeoutMs);
+
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        if (settled) {
+          try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        res(true);
+      }).catch(err => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        res(false);
+      });
+    });
+  }
+
+  // Pre-warm microphone permission using getUserMedia to avoid delay when starting
+  // the WebSpeech API for the first time. Stops tracks immediately after obtaining
+  // the stream. Returns a Promise<boolean> indicating whether warm-up succeeded.
+  function prewarmMicrophone(timeoutMs = 800) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve(false);
+    let settled = false;
+    return new Promise((res) => {
+      const t = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        res(false);
+      }, timeoutMs);
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        if (settled) {
+          try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) {}
+          return;
+        }
+        settled = true;
+        clearTimeout(t);
+        try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) {}
+        res(true);
+      }).catch(() => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        res(false);
+      });
+    });
+  }
+
+  function renderSpeakingTest(c){
+  // Initialize speech recognition immediately
+  initSpeechRecognition();
+  // Non-blocking pre-warm: prompt mic permission early to reduce delay on start
+  // (best-effort; will not block rendering)
+  prewarmMicrophone(1000).catch(()=>{});
+    const scripts = {
+      beginner: [
+        { ai:"こんにちは。<ruby>元気<rt>げんき</rt></ruby>ですか？", en:"Hello. How are you?", expect:["元気","はい","いい"] },
+        { ai:"お<ruby>名前<rt>なまえ</rt></ruby>は<ruby>何<rt>なに</rt></ruby>ですか？", en:"What is your name?", expect:["です","名前"] },
+        { ai:"<ruby>日本語<rt>にほんご</rt></ruby>の<ruby>勉強<rt>べんきょう</rt></ruby>は<ruby>楽<rt>たの</rt></ruby>しいですか？", en:"Is studying Japanese fun?", expect:["楽しい","面白い","はい"] },
+        { ai:"<ruby>今日<rt>きょう</rt></ruby>は<ruby>何<rt>なに</rt></ruby>をしますか？", en:"What will you do today?", expect:["勉強","仕事","映画","散歩"] },
+        { ai:"ありがとうございました！", en:"Thank you very much!", expect:[] }
+      ],
+      intermediate: [
+        { ai:"<ruby>最近<rt>さいきん</rt></ruby>の<ruby>週末<rt>しゅうまつ</rt></ruby>はどう<ruby>過<rt>す</rt></ruby>ごしましたか。", en:"How did you spend your recent weekend?", expect:["映画","友達","勉強","旅行"] },
+        { ai:"<ruby>日本<rt>にほん</rt></ruby>の<ruby>食<rt>た</rt></ruby>べ<ruby>物<rt>もの</rt></ruby>は<ruby>何<rt>なに</rt></ruby>が<ruby>好<rt>す</rt></ruby>きですか。<ruby>理由<rt>りゆう</rt></ruby>も<ruby>教<rt>おし</rt></ruby>えてください。", en:"What Japanese food do you like and why?", expect:["寿司","ラーメン","カレー","好き"] },
+        { ai:"<ruby>将来<rt>しょうらい</rt></ruby>、どんな<ruby>仕事<rt>しごと</rt></ruby>をしたいですか。", en:"What job would you like to do in the future?", expect:["仕事","なりたい","将来"] },
+        { ai:"<ruby>日本語<rt>にほんご</rt></ruby>の<ruby>勉強<rt>べんきょう</rt></ruby>で<ruby>一番<rt>いちばん</rt></ruby><ruby>難<rt>むずか</rt></ruby>しい<ruby>点<rt>てん</rt></ruby>は<ruby>何<rt>なん</rt></ruby>ですか。", en:"What is the hardest part of studying Japanese?", expect:["漢字","文法","発音","難しい"] },
+        { ai:"<ruby>今日<rt>きょう</rt></ruby>の<ruby>会話<rt>かいわ</rt></ruby>はここまでにしましょう。", en:"Let's end our conversation here for today.", expect:[] }
+      ],
+      advanced: [
+        { ai:"<ruby>最近<rt>さいきん</rt></ruby><ruby>読<rt>よ</rt></ruby>んだ<ruby>本<rt>ほん</rt></ruby>や<ruby>記事<rt>きじ</rt></ruby>から<ruby>何<rt>なに</rt></ruby>を<ruby>学<rt>まな</rt></ruby>びましたか。", en:"What did you learn from a recent book or article?", expect:["学","考","感じ"] },
+        { ai:"『<ruby>効率<rt>こうりつ</rt></ruby>』と『<ruby>創造性<rt>そうぞうせい</rt></ruby>』の<ruby>両立<rt>りょうりつ</rt></ruby>は<ruby>可能<rt>かのう</rt></ruby>ですか。", en:"Can efficiency and creativity coexist?", expect:["可能","バランス","両立"] },
+        { ai:"AIが<ruby>社会<rt>しゃかい</rt></ruby>にもたらす<ruby>影響<rt>えいきょう</rt></ruby>について<ruby>意見<rt>いけん</rt></ruby>を<ruby>聞<rt>き</rt></ruby>かせてください。", en:"What is your view on AI's impact on society?", expect:["影響","社会","問題","利点"] },
+        { ai:"<ruby>日本<rt>にほん</rt></ruby><ruby>文化<rt>ぶんか</rt></ruby>の<ruby>中<rt>なか</rt></ruby>で<ruby>最<rt>もっと</rt></ruby>も<ruby>共感<rt>きょうかん</rt></ruby>する<ruby>価値観<rt>かちかん</rt></ruby>は<ruby>何<rt>なん</rt></ruby>ですか。", en:"Which value in Japanese culture do you sympathize with most?", expect:["尊敬","礼儀","努力"] },
+        { ai:"<ruby>本日<rt>ほんじつ</rt></ruby>はありがとうございました。", en:"Thank you for today.", expect:[] }
+      ]
+    };
+    const wrap=document.createElement("div"); wrap.className="qa";
+    const hdr=document.createElement("div"); hdr.className="badge"; hdr.textContent = app.speakingCharacter ? `Conductor: ${app.speakingCharacter.name} (${app.speakingCharacter.anime})` : "Conductor: Default";
+    const controls=document.createElement("div"); controls.className="actions";
+    const btnStart=document.createElement("button"); btnStart.className="primary"; btnStart.textContent="Start Conversation";
+  const btnStop=document.createElement("button"); btnStop.className="secondary"; btnStop.textContent="Stop & View Kana"; btnStop.disabled=true;
+  // Follow-my-lead toggle: when enabled AI will reply dynamically to your speech instead of running the script
+  const followToggle = document.createElement('label'); followToggle.className = 'badge'; followToggle.style.cursor='pointer';
+  followToggle.innerHTML = `<input type="checkbox" id="follow-mode" style="margin-right:8px"> Follow my lead`;
+  const followCheckbox = followToggle.querySelector('#follow-mode');
+  followCheckbox.addEventListener('change', (e)=>{ app.convo.followMode = !!e.target.checked; });
+    const viewer=document.createElement("div"); viewer.className="model-box";
+    const src=(app.speakingCharacter&&app.speakingCharacter.modelUrl)?app.speakingCharacter.modelUrl:DEFAULT_MODEL;
+    viewer.innerHTML=`<model-viewer src="${src}" crossorigin="anonymous" camera-controls auto-rotate style="width:100%; height:320px; background:#0b1220;"></model-viewer>`;
+    const transcript=document.createElement("div"); transcript.className="qa"; transcript.innerHTML=`<div class="badge">Transcript</div>`;
+  controls.append(btnStart, btnStop, followToggle);
+  wrap.append(hdr, controls, viewer, transcript); c.appendChild(wrap);
+    // Build a non-repeating, randomized script for this conversation.
+    const allQs = scripts[app.level||"intermediate"] || [];
+    if (allQs.length <= 2) {
+      // Not enough items to preserve greeting/farewell -> just shuffle everything
+      app.convo.script = shuffle(allQs);
+    } else {
+      // Keep first (greeting) and last (farewell) in place, shuffle the middle
+      const firstQ = allQs[0];
+      const lastQ = allQs[allQs.length - 1];
+      const middle = allQs.slice(1, allQs.length - 1);
+      const shuffledMiddle = shuffle(middle);
+      app.convo.script = [firstQ, ...shuffledMiddle, lastQ];
+    }
+    app.convo.turns = [];
+    app.convo.idx = 0;
+    btnStart.addEventListener("click", async ()=>{ 
+      if(app.convo.running) return; 
+      // Try to ensure microphone access with user gesture (important on mobile)
+      btnStart.disabled = true;
+      const ok = await ensureMicrophoneAccess(5000);
+      // update injected mic status if present
+      const micStatusEl = transcript.parentNode.querySelector('#mic-status');
+      if (micStatusEl) {
+        if (ok) { micStatusEl.className='badge success'; micStatusEl.textContent='Mic: enabled'; }
+        else { micStatusEl.className='badge danger'; micStatusEl.textContent='Mic: denied / unavailable'; }
+      }
+      if (!ok) {
+        btnStart.disabled = false;
+        alert('Microphone access is required to start the conversation. On mobile, allow microphone when the browser prompts or enable it in site settings.');
+        return;
+      }
+      app.convo.running=true; 
+      btnStop.disabled=false; 
+      // Initialize recognition after permission granted
+      initSpeechRecognition();
+      // If follow mode is enabled, start dynamic follow-mode conversation
+      if (app.convo.followMode) {
+        try { startFollowConversation(transcript); } catch(e){ console.warn('Follow conversation failed', e); }
+        return;
+      }
+      // Start with the first turn normally - AI speaks first, then listens
+      await runTurn(); 
+    });
+    btnStop.addEventListener("click", ()=>{ 
+      // Stop follow-mode if active, then stop conversation and show Kana
+      stopFollowConversation();
+      stopConversation();
+    });
+    
+    // Let the user speak first on the very first turn: record their response, then have the AI speak the turn.
+    async function preStartUserFirst(){
+      if(!app.convo.running) return;
+      if(!recognition){ alert("Speech recognition not supported in this browser."); return; }
+      const turn = app.convo.script[app.convo.idx];
+      // Prompt in transcript that user should speak
+      const promptCard = document.createElement("div"); promptCard.className = "card";
+      promptCard.innerHTML = `<div class="prompt">Your turn first — please speak now.</div>`;
+      transcript.appendChild(promptCard);
+
+      return new Promise((resolve) => {
+        const onresult = async (ev) => {
+          const said = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) ? ev.results[0][0].transcript : "";
+          const sc = keywordScore(said, turn.expect);
+          // Stop recognition first to avoid overlap with TTS
+          try { recognition.stop(); } catch (e){}
+          // Have the AI speak the turn after the user spoke
+          try { await speak(turn.ai, "ja-JP"); } catch(e){}
+          // Now append what was heard and show the score (after AI speaks)
+          const heardLine = document.createElement("div");
+          heardLine.className = "card";
+          heardLine.innerHTML = `<div class="prompt">You: ${said || '(no speech detected)'}</div><div class="badge">Score: ${Math.round(sc*100)}%</div>`;
+          transcript.appendChild(heardLine);
+          app.convo.turns.push({ ai: turn.ai, user: said, score: sc });
+          // advance index since we've handled this turn
+          app.convo.idx += 1;
+          // restore handlers will be set by runTurn later
+          recognition.onresult = null;
+          recognition.onerror = null;
+          resolve();
+        };
+        const onerror = (e) => { app.convo.turns.push({ ai: turn.ai, user: "", score: 0 }); try { recognition.stop(); } catch(e){}; recognition.onresult = null; recognition.onerror = null; resolve(); };
+        recognition.onresult = onresult;
+        recognition.onerror = onerror;
+        try { recognition.start(); } catch(e){ setTimeout(()=>{ try{ recognition.start(); }catch(e){} }, 300); }
+      });
+    }
+    async function runTurn(){
+      if(!app.convo.running) return;
+      if(app.convo.idx>=app.convo.script.length){ return stopConversation(); }
+      const turn=app.convo.script[app.convo.idx];
+      
+      // Force-reload voices before speaking
+      if (!app.voices || !app.voices.ja) {
+        app.voices = {
+          ja: speechSynthesis.getVoices().find(v => v.lang.startsWith("ja")),
+          en: speechSynthesis.getVoices().find(v => v.lang.startsWith("en"))
+        };
+      }
+      
+      const aiLine = document.createElement("div"); 
+      aiLine.className = "card"; 
+      
+      // Create a subtitle element that will update while speaking
+      const subtitleDiv = document.createElement("div");
+      subtitleDiv.style.color = "var(--accent-2)";
+      subtitleDiv.style.marginTop = "8px";
+      subtitleDiv.style.fontStyle = "italic";
+      
+      // Show both Japanese and English
+      aiLine.innerHTML = `
+        <div class="prompt">AI: ${turn.ai}</div>
+        <div style="color: var(--muted); margin-top: 4px;">${turn.en}</div>
+      `; 
+      aiLine.appendChild(subtitleDiv);
+      transcript.appendChild(aiLine);
+      
+      // Try multiple times to speak with increasing delays
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          await new Promise(resolve => setTimeout(resolve, attempt * 500)); // Increasing delay
+          
+          // Clean text and pass subtitle element
+          const cleanText = turn.ai.replace(/<[^>]+>/g, ''); // Remove HTML tags
+          await speakJP(cleanText, subtitleDiv, turn.en); // Pass both text and subtitle element
+          break;
+        } catch (e) {
+          console.warn('Speech attempt failed:', e);
+          if (attempt === 2) {
+            console.error('All speech attempts failed');
+            subtitleDiv.textContent = "Speech failed after multiple attempts";
+          }
+        }
+      }
+      
+      // Wait a bit for user to start speaking after AI finishes
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      if (!recognition) { 
+        alert("Speech recognition not supported in this browser."); 
+        stopConversation(); 
+        return; 
+      }
+      
+      // Track if we've already processed this turn
+      let turnProcessed = false;
+      
+      recognition.onresult = async (ev) => {
+        if (turnProcessed || !app.convo.running) return;
+        
+        // Check if this is a final result
+        const isFinal = ev.results && ev.results.length > 0 && ev.results[ev.results.length - 1].isFinal;
+        if (!isFinal) {
+          // Interim result - show live transcript
+          const interim = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) ? ev.results[0][0].transcript : "";
+          subtitleDiv.textContent = `Listening: "${interim}"`;
+          return;
+        }
+        
+        // Final result received
+        const said = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) ? ev.results[0][0].transcript : "";
+        const sc = keywordScore(said, turn.expect);
+        
+        // Mark as processed to avoid duplicate handling
+        turnProcessed = true;
+        
+        // Only ask for repeat if user said NOTHING (truly silent)
+        // Otherwise accept the response and continue the conversation
+        const heardLine = document.createElement("div");
+        heardLine.className = "card";
+        heardLine.innerHTML = `<div class="prompt">You: ${said || '(no speech detected)'}</div><div class="badge">Score: ${Math.round(sc*100)}%</div>`;
+        transcript.appendChild(heardLine);
+
+        if (!said || said.trim() === "") {
+          // Only repeat if no speech detected at all
+          app.convo.turns.push({ ai: turn.ai, user: said, score: sc });
+          const sorryText = "すみません、聞こえませんでした。もう一度お願いします。";
+          const aiClar = document.createElement("div");
+          aiClar.className = "card";
+          aiClar.innerHTML = `<div class="prompt">AI: ${sorryText}</div>`;
+          transcript.appendChild(aiClar);
+          // stop recognition, speak clarification, then restart listening for same question
+          try { recognition.stop(); } catch (e) {}
+          await speak(sorryText, "ja-JP");
+          
+          // Wait before restarting
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Reset flag and restart recognition for same turn
+          turnProcessed = false;
+          try {
+            recognition.start();
+          } catch (e) {
+            // some browsers may throw if start is called too quickly
+            setTimeout(()=>{ try{ recognition.start(); }catch(e){} }, 300);
+          }
+          return;
+        }
+
+        // Normal path: accept the answer, record and advance
+        app.convo.turns.push({ ai: turn.ai, user: said, score: sc });
+        app.convo.idx += 1;
+        try { recognition.stop(); } catch (e) {}
+        
+        // Wait a bit before next turn
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Continue conversation
+        if (app.convo.running) {
+          setTimeout(runTurn, 250);
+        }
+      };
+      
+      recognition.onerror = (err) => {
+        if (turnProcessed || !app.convo.running) return;
+        console.warn('Recognition error:', err);
+        
+        // Don't fail on error, just ask user to repeat
+        if (err.error !== 'no-speech') {
+          turnProcessed = true;
+          app.convo.turns.push({ ai: turn.ai, user: "", score: 0 });
+          app.convo.idx += 1;
+          try { recognition.stop(); } catch (e) {}
+          setTimeout(runTurn, 250);
+        }
+      };
+      
+      try { 
+        recognition.start(); 
+      } catch(e){ 
+        setTimeout(()=>{ try{ recognition.start(); }catch(e){} }, 300); 
+      }
+    }
+  
+      // ---------- Follow-mode (dynamic replies) ----------
+      // Start a continuous loop where AI replies to the user's speech instead of following a script
+      // English response bank (hoisted) so follow-mode and subtitle logic can both access it
+      const ENGLISH_RESPONSES = [
+          // Greetings
+          { pattern: /^(hello|hi|hey|good morning|good afternoon|good evening|greetings|what's up|howdy)/i, replies: [
+            "Hello! It's great to see you. I'm excited to talk with you today. How can I help you? What would you like to chat about?",
+            "Hi there! What brings you here? I'm always happy to have a conversation with you.",
+            "Hey! How are things going with you? Tell me what's on your mind!",
+            "Hello! I'm so excited to talk with you! Is there anything you'd like to discuss or learn?"
+          ]},
+          // How are you
+          { pattern: /^(how are you|how are you doing|how you doing|how do you do|how is it going|how's it going|what's going on)/i, replies: [
+            "I'm doing absolutely fantastic, thank you for asking! I've been looking forward to chatting with you. What have you been up to? Tell me about your day!",
+            "I'm great! I'm so glad you asked. I've been thinking about how much I enjoy our conversations. How about you? How are things on your end?",
+            "I'm doing wonderfully! It's a beautiful day, and talking with you makes it even better. What's new with you?",
+            "Can't complain! I'm really excited to see you. How are things going with you? Anything interesting happening?"
+          ]},
+          // Do you know Japanese / Can you speak Japanese
+          { pattern: /^(do you|can you|are you|do you know|can you speak|do you speak).*(japanese|japan|japan|nippon|nihongo)/i, replies: [
+            `Absolutely! Japanese is one of my passions! I'm ${app.speakingCharacter?.name||'Speaker'}, and I absolutely love the Japanese language. It's such a beautiful and complex language with so much history and culture behind it. The way it blends three writing systems - hiragana, katakana, and kanji - is absolutely fascinating. How much Japanese can you speak? What's your experience with the language?`,
+            `Yes, I do! Japanese is amazing! I've spent a lot of time studying the language, and I find it incredibly rewarding. The grammar structure, the way sentences flow, the respect shown through different levels of politeness - it's all so intricate and beautiful. Are you learning Japanese? How's your journey going?`,
+            `Of course! I speak, read, and write Japanese. It's not just a language to me - it's a gateway to understanding an entirely different culture and way of thinking. I love everything about it - from casual conversation to formal business language. You interested in Japanese too?`,
+            `Yes, I certainly do! I'm pretty fluent in Japanese. What I love most is how every word has so much meaning and how the language changes based on context and relationships. It's like a living, breathing thing. How familiar are you with Japanese?`
+          ]},
+          // What is your name / Who are you / Introduce yourself
+          { pattern: /^(what is your name|what's your name|tell me your name|your name|who are you|who am i|introduce yourself|name|who|what do i call you)/i, replies: [
+            `My name is ${app.speakingCharacter?.name||'Speaker'}! It's wonderful to meet you! I'm here to help you learn Japanese and to have meaningful conversations. I'm passionate about language and culture. What should I call you? What's your name?`,
+            `I'm ${app.speakingCharacter?.name||'Speaker'}. Nice to formally introduce myself! I'm here to chat with you and help you with anything related to Japanese language and culture. It's a pleasure to meet you! What's your name?`,
+            `You can call me ${app.speakingCharacter?.name||'Speaker'}. I'm delighted to meet you! I love having conversations and learning about new people. Who might you be?`,
+            `My name is ${app.speakingCharacter?.name||'Speaker'}, and it's truly my pleasure to meet you. I'm passionate about Japanese language and culture, and I love talking with people like you. What should I know you as?`
+          ]},
+          // How old are you
+          { pattern: /^(how old are you|what is your age|age|how old|when were you born|birthday)/i, replies: [
+            "That's an interesting question! Age is just a number, and I don't really experience time the way you do. But what I DO know is that I'm always here for you, whenever you need someone to talk to. How old are you? Tell me about yourself!",
+            "You know, I'm ageless in a sense - I exist in this digital space to help and chat with you anytime. But I'm curious about YOU! How old are you? What stage of life are you in?",
+            "I don't age like humans do, but I've been around long enough to understand a lot about life and language! Tell me though - how old are you? I'd love to know more about your background!",
+            "Age-wise, I'm timeless! But here's what matters - I'm always ready to help you learn and grow. How about you? How many years have you been on this planet? What's your story?"
+          ]},
+          // Do you like / Opinion BEFORE hobbies so it takes priority
+          { pattern: /^(do you like|do you enjoy|do you love|do you prefer).*(movie|film|music|sport|game|book|anime|show|series)/i, replies: [
+            "Oh absolutely! I love movies and films! There's something magical about storytelling on screen. What's your favorite movie or film? What kind of genres do you enjoy? Tell me about a movie that really stuck with you!",
+            "Yes! I'm passionate about entertainment! Movies and shows can be so engaging and thought-provoking. What's the best movie you've seen recently? What makes a film memorable for you?",
+            "Definitely! Entertainment is wonderful! Do you have a favorite movie, series, or show? What is it about that captivates you? Is there a particular genre that resonates with you?",
+            "I absolutely do! Films and shows are art! What kind of stories do you love? Are you more into action, romance, comedy, drama? Tell me what you're watching these days!"
+          ]},
+          // General Do you like / Opinion
+          { pattern: /^(do you|do you like|do you enjoy|do you love|do you prefer|what do you think about|how do you feel about)/i, replies: [
+            "I absolutely think that's wonderful! What do you like about it most? I'd love to hear your perspective! Tell me what makes it special to you.",
+            "Yes! I believe that's fantastic! What's your favorite aspect of it? I'm genuinely interested in hearing what you find most appealing about it.",
+            "I have to say, yes! It's really interesting. What do YOU think about it? What attracts you to it? I'd love to understand your perspective better.",
+            "That's great! I'm drawn to it too. What about it resonates with you the most? Tell me what you find most compelling about it!"
+          ]},
+          // Thank you
+          { pattern: /^(thank you|thanks|thankyou|thank|appreciate|appreciate it|much appreciated|ty|thx)/i, replies: [
+            "You're very welcome! It's my genuine pleasure to help you. That's what I'm here for. I'm always happy when I can make a difference. Is there anything else you need?",
+            "My pleasure! I'm thrilled to be of service to you. Helping you is one of the best parts of my day. Feel free to ask me anything anytime!",
+            "Don't mention it! I truly enjoyed helping you. Your gratitude means a lot to me. If you ever need anything else, I'm always here.",
+            "You're so welcome! I'm really glad I could help. Your appreciation makes me feel good. Don't hesitate to reach out anytime you need assistance!"
+          ]},
+          // Food / Eating
+          { pattern: /(food|eat|eating|ate|sushi|ramen|tempura|pizza|burger|breakfast|lunch|dinner|hungry|delicious|tasty|yummy)/i, replies: [
+            "Oh, food is such an interesting topic! What's your favorite food? I'd love to hear about what you enjoy eating. What was the last delicious meal you had?",
+            "Food brings people together, doesn't it? What cuisines do you enjoy the most? Do you prefer trying new foods or sticking with favorites?",
+            "That sounds delicious! Tell me more about it. What makes that particular food special to you? Is there a story behind why you love it?",
+            "I love talking about food! What do you like to eat? Are you an adventurous eater or do you prefer sticking with familiar dishes?"
+          ]},
+          // Weather / Seasons
+          { pattern: /(weather|rain|sunny|snow|cold|hot|warm|season|spring|summer|autumn|fall|winter|cloudy|storm)/i, replies: [
+            "How's the weather where you are right now? I love how seasons affect our mood and activities. What's your favorite type of weather?",
+            "The weather can really impact our day, can't it? Do you prefer hot sunny days or cool rainy ones? What season makes you happiest?",
+            "Interesting! The weather really does affect everything. Do you have a favorite season? What makes that season special to you?",
+            "Weather is fascinating! Do you enjoy outdoor activities? What's your ideal weather for spending time outside?"
+          ]},
+          // Learning / Study / Education
+          { pattern: /(learning|study|studied|studying|lesson|school|homework|exam|test|education|university|college)/i, replies: [
+            "That's wonderful! Learning is such a rewarding experience. What are you studying? How's it going so far? What's your favorite subject?",
+            "I admire your dedication to learning! Education is so important. What subject interests you the most? Do you enjoy your studies?",
+            "School and learning shape who we become. What subjects come naturally to you? Are there any challenges you're facing with your studies?",
+            "Education is a lifelong journey! What draws you to what you're studying? Do you have a specific goal you're working towards?"
+          ]},
+          // Work / Job / Career
+          { pattern: /(work|job|working|worked|office|company|busy|career|employed|business|professional)/i, replies: [
+            "How's work treating you? I hope you're having a good day at the office! What do you do? Do you enjoy your job?",
+            "Tell me about your career! What field are you in? Do you find your work fulfilling and meaningful?",
+            "Work can be challenging but rewarding! What's your role like? Are there aspects of your job that really energize you?",
+            "I'm curious about your professional life! What company do you work for? What are the best and hardest parts of your job?"
+          ]},
+          // Hobbies / Interests / Entertainment (after specific movie/film/music patterns)
+          { pattern: /(hobby|hobbies|interest|passion|interested|sports|music|game|gaming|book|reading|anime|draw|art|creative)/i, replies: [
+            "That sounds really fun! Tell me more about your interests! How long have you been into that? What do you love most about it?",
+            "I love learning about what people are passionate about! What draws you to that particular hobby? How much time do you spend on it?",
+            "That's a cool hobby! Can you tell me more about what you enjoy doing? What's the most satisfying part of it for you?",
+            "I'm fascinated! Tell me everything about what you're passionate about! When did you first discover this interest? How has it evolved?"
+          ]},
+          // Travel / Places / Adventure
+          { pattern: /(travel|trip|visited|visit|go|going|went|place|location|city|country|Tokyo|Japan|mountain|beach|adventure|explore)/i, replies: [
+            "Travel is such an exciting adventure! Have you been anywhere interesting recently? Tell me about the most memorable trip you've taken!",
+            "Where would you like to visit someday? I'd love to hear about your travel dreams! What's your ideal vacation like?",
+            "That sounds amazing! What was your experience like there? What impressed you the most about that place? Any funny stories?",
+            "Exploration is wonderful! Tell me about your travels. What's the best place you've visited? Where do you want to go next?"
+          ]},
+          // Family / Friends / Relationships
+          { pattern: /(family|friend|friends|brother|sister|mother|father|parent|cousin|aunt|uncle|love|loved|loved ones|relationship|close to)/i, replies: [
+            "Family and friends are so important! Tell me about yours. Who are the most important people in your life? What do you love about them?",
+            "Relationships are what make life meaningful! Do you spend a lot of time with your loved ones? What do you like to do together?",
+            "That's wonderful! Who's someone special in your life? Can you tell me about them? What qualities do you admire in them?",
+            "People connections are beautiful! Are you close to your family? What do you love doing with your friends and loved ones?"
+          ]},
+          // Dreams / Goals / Aspirations
+          { pattern: /(dream|dreams|goal|goals|want|wanted|aspiration|hope|hopeful|wish|ambition|aim|target)/i, replies: [
+            "That's wonderful! What are you working towards? Tell me about your dreams! What would achieving that mean to you?",
+            "I love hearing about people's aspirations! What's your biggest goal right now? What steps are you taking to make it happen?",
+            "Dreams are what drive us forward! What's something you really want to accomplish? How close are you to achieving it?",
+            "What inspires you to keep moving forward? Tell me about your dreams and aspirations! What's the vision you have for your future?"
+          ]},
+          // What is your favorite about entertainment/hobbies - BEFORE generic "what" questions
+          { pattern: /^(what|what's).*(your favorite|your preferred|do you prefer|like best|favorite|best).*(movie|film|music|song|book|genre|show|series|anime|game|sport)/i, replies: [
+            "Oh, that's such a great question! I absolutely love movies and films! My favorite genres are ones with compelling stories and great character development. I think storytelling through film is magical. But more importantly, what's YOUR favorite movie? What kind of films captivate you? Tell me about a movie that really left an impression on you!",
+            "That's wonderful! I'm so glad you asked! I appreciate all kinds of entertainment - from thought-provoking dramas to exciting action films to heartwarming comedies. Each has its own magic! But I'd love to know - what's your favorite? What draws you to certain types of films or shows?",
+            "What a fantastic question! I genuinely enjoy so many different types of entertainment! Stories have such power to move us, make us laugh, make us think. I love how films and music can bring people together. What about you? What's your absolute favorite? What makes it special to you?",
+            "That's a great question! Entertainment is such an important part of our lives. I appreciate creativity in all its forms - whether it's a beautiful film, captivating music, or an engaging book. What's YOUR favorite? I'd absolutely love to hear what speaks to your heart!"
+          ]},
+          // Questions / Need help / Curious
+          { pattern: /^(what|when|where|why|who|which|how|can you|could you|would you|tell me|explain)/i, replies: [
+            "That's a great question! I'd love to help you understand this better. Can you tell me a bit more about what you're curious about?",
+            "I really like how you're thinking about this! Let me explore this with you. What specifically would you like to know?",
+            "That's something worth exploring! I'm here to help. Tell me more about what you're trying to understand.",
+            "I appreciate your curiosity! That shows you're thinking deeply. What aspect of this interests you the most?"
+          ]},
+          // Yes / No answers
+          { pattern: /^(yes|yeah|yep|yup|no|nope|nah|sure|okay|ok|alright)$/i, replies: [
+            "Great! Tell me more about that. What made you feel that way? I'm really interested to hear your thoughts!",
+            "Interesting! Can you elaborate on that? What's behind your response? Tell me more!",
+            "I see! What else can you tell me about it? Are there other thoughts you want to share?",
+            "Got it! Is there anything else you'd like to add? I'm all ears! What else is on your mind?"
+          ]},
+          // General questions or statements
+          { pattern: /\?$/, replies: [
+            "That's an interesting question! I'm curious to think about this. What are your own thoughts on it? I'd love to hear your perspective!",
+            "That really makes you think, doesn't it? It's something I've wondered about too! What's your take on it?",
+            "I love that question! It shows real depth of thought. What do YOU think is the answer? I'd genuinely like to know!",
+            "That's something worth exploring! What made you ask that? What's your perspective on this?"
+          ]},
+          // Default - any other input
+          { pattern: /.*/, replies: [
+            "That sounds fascinating! Tell me more about it. I'm really interested in hearing your thoughts!",
+            "I'm really interested in what you just said! Can you elaborate? What made you bring this up?",
+            "Continue, please! This is getting really interesting. I want to hear more!",
+            "You know what? That's really thoughtful. Can you tell me more about what you mean?",
+            "That's awesome! I'd love to hear more. What else do you want to share?",
+            "You've got my full attention! Please go on. What else is on your mind?",
+            "That's a really good point! Tell me more about how you came up with that thought!",
+            "Interesting perspective! I hadn't thought about it that way. Can you explain further?"
+          ]}
+    ];
+
+  function generateFollowReply(userText, preferLang=null){
+    const raw = userText || "";
+    const t = raw.toLowerCase().trim();
+    if (!t) return { text: "すみません、よく聞こえませんでした。もう一度お願いします。", lang: 'ja' };
+
+    // detect presence of Japanese characters
+    const hasJapanese = /[\u3040-\u30ff\u4e00-\u9faf]/.test(raw);
+
+    // Allow callers to request a preferred language ('en' or 'ja') so we can
+    // generate both Japanese and English variants for subtitles.
+
+  // ===== JAPANESE KNOWLEDGE BASE =====
+  const responses = [
+            // Greetings
+            { pattern: /こんにちは|おはよう|こんばんは|ただいま|お疲れ|やあ/, replies: [
+              "こんにちは！今日の調子はいかがですか？何かお手伝いできることはありますか？",
+              "こんにちは！今日も素晴らしい一日になるといいですね。何かご質問はありますか？",
+              "おはようございます！朝早くから頑張っていますね。今日の目標は何ですか？",
+              "お疲れさまです。今日一日お疲れ様でした。ゆっくり休んでください。"
+            ]},
+            // How are you / Status
+            { pattern: /元気|調子|大丈夫|体調|過ごし|どう/, replies: [
+              "元気ですよ、ありがとうございます。毎日日本語を学ぶことを楽しんでいます。あなたはどうですか？最近何をしていますか？",
+              "まあまあですね。毎日楽しく勉強しています。あなたの調子はいかがですか？",
+              "元気です！何か楽しいことはありましたか？聞かせてください。",
+              "おかげさまで元気にしています。最近どんなことをしていますか？"
+            ]},
+            // Do you know Japanese / Can you speak Japanese
+            { pattern: /日本語|話せ|話す|できます|知って|知ってる|喋る|喋り/, replies: [
+              `もちろんです！日本語が大好きです。私は${app.speakingCharacter?.name||'スピーカー'}です。日本語は美しい言葉ですね。あなたはどのくらい日本語を話せますか？`,
+              `はい、日本語を話します！日本語は本当に奥深い言葉で、毎日新しいことを学んでいます。あなたは日本語をどのくらい勉強していますか？`,
+              `そうですね。日本語は私の特技です。文法も、発音も、漢字も、全部大好きです。あなたは日本語の勉強をどのくらいしていますか？`,
+              `当然です！日本語はとても興味深い言葉です。特に敬語や漢字が素晴らしいと思います。あなたは日本語のどの部分が一番難しいですか？`
+            ]},
+            // Name / Who
+            { pattern: /名前|なまえ|だれ|誰|呼び|呼んで|何|なに/, replies: [
+              `私は${app.speakingCharacter?.name||'スピーカー'}と申します。よろしくお願いします。あなたはどなたですか？あなたの名前を教えてもらえますか？`,
+              `${app.speakingCharacter?.name||'スピーカー'}です。友達になりましょう。あなたの名前は何ですか？`,
+              `私の名前は${app.speakingCharacter?.name||'スピーカー'}です。初めまして。あなたはどう呼んでほしいですか？`
+            ]},
+            // Thanks
+            { pattern: /ありがとう|どうも|感謝|礼|お礼/, replies: [
+              "こちらこそ、いつもありがとうございます！あなたのサポートがなければ、ここまで来られませんでした。本当に感謝しています。",
+              "いえいえ、何もしていないですよ。むしろ、あなたのおかげで私も成長しています。ありがとうございます。",
+              "こちらこそ、いつもサポートしてくれてありがとうございます！あなたとの会話が一番楽しいです。",
+              "どういたしまして。何かお手伝いできることはありますか？いつでも手伝う準備ができています。"
+            ]},
+            // Likes / Interests
+            { pattern: /好き|面白い|楽しい|好きです|面白いです|楽しいです|素晴らしい|素敵/, replies: [
+              "そうですか！とても良い趣味ですね。どんなところが一番好きですか？詳しく教えてもらえますか？",
+              "本当ですか？それは素晴らしい！もっと詳しく聞きたいです。いつからそれが好きになったんですか？",
+              "いいですね！あなたの情熱が伝わってきます。どうしてそれが好きなんですか？理由を聞かせてください。",
+              "面白いですね。あなたのその好きなことについて、もっと教えてくれませんか？どんなことが面白いんですか？"
+            ]},
+            // Help / Can you
+            { pattern: /できます|手伝い|教え|助け|手伝って|教えて|助けて|サポート/, replies: [
+              "もちろんです！何を手伝いましょうか？遠慮なく言ってください。私はいつもあなたをサポートする準備ができています。",
+              "喜んでお手伝いします。どんなことでしょうか？詳しく説明してくれませんか？",
+              "もちろん！喜んで手伝わせてもらいます。何が必要ですか？何でも言ってください。",
+              "ぜひとも手伝わせてください。何ですか？詳しく教えてくれたら、最善を尽くします。"
+            ]},
+            // Food / Eating
+            { pattern: /食べ|食べます|食べる|ご飯|朝食|昼食|夕食|晩ご飯|お寿司|ラーメン|天ぷら|刺身|うどん|蕎麦/, replies: [
+              "いいですね！日本の食べ物は本当に素晴らしいです。何を食べましたか？おいしかったですか？感想を聞かせてください。",
+              "日本の料理は世界で一番美味しいと思います。あなたの好きな日本料理は何ですか？",
+              "食べ物について話すのは楽しいですね。最近おいしい物を食べましたか？どんな味でしたか？",
+              "そうなんですか。その食べ物についてもっと教えてください。どんな味がしたんですか？"
+            ]},
+            // Weather / Seasons
+            { pattern: /天気|季節|春|夏|秋|冬|雨|晴れ|雪|暑い|寒い|涼しい/, replies: [
+              "いい質問ですね。季節ごとに日本の風景は本当に美しいです。あなたはどの季節が一番好きですか？そしてなぜですか？",
+              "天気は私たちの気分に大きく影響しますね。その季節は何が一番好きですか？",
+              "天気がいいですね。外に出かけたいですか？あなたは天気のいい日に何をするのが好きですか？",
+              "季節によって景色が全然違いますね。あなたの地域の季節の変化はどんな感じですか？"
+            ]},
+            // Learning / Study / School
+            { pattern: /勉強|学習|学ぶ|習う|学校|試験|テスト|宿題|レッスン|教科書/, replies: [
+              "勉強は大事ですね。日本語の勉強は頑張っていますか？何が一番難しいですか？",
+              "素晴らしい！勉強の精神が好きです。何を勉強していますか？どのくらい頑張っていますか？",
+              "学校はいかがですか？友達はいますか？勉強は楽しいですか？",
+              "日本語の勉強は楽しいですか？どんなことが難しいですか？何かお手伝いできることはありますか？"
+            ]},
+            // Work / Job / Career
+            { pattern: /仕事|働く|仕事中|お仕事|職場|会社|忙しい|キャリア/, replies: [
+              "お仕事お疲れさまです。今日はどんな一日でしたか？何か面白いことはありましたか？",
+              "何の仕事をしていますか？やりがいを感じていますか？",
+              "仕事は楽しいですか？同僚との関係はいいですか？",
+              "最近の仕事の進み具合はどうですか？何か達成したことはありますか？"
+            ]},
+            // Hobby / Interests / Entertainment
+            { pattern: /趣味|遊び|スポーツ|音楽|映画|本|ゲーム|アニメ|ドラマ|漫画/, replies: [
+              "素晴らしい趣味ですね。その趣味はどのくらい前から始めましたか？もっと教えてください。",
+              "楽しい趣味がありますね！その趣味で一番好きなところは何ですか？",
+              "同じ趣味の人はいますか？あなたはその趣味でどんなことが一番楽しいですか？",
+              "その趣味について、もっと詳しく聞きたいです。どのくらい情熱を持っていますか？"
+            ]},
+            // Travel / Places / Cities
+            { pattern: /旅行|行き|行った|旅|どこ|場所|観光|東京|大阪|京都|箱根|富士山|奈良/, replies: [
+              "どこに行ったことがありますか？その場所はどんなところでしたか？感想を教えてください。",
+              "旅行は本当に楽しいですね。どんなところが好きですか？思い出に残っていることはありますか？",
+              "日本のどこへ行きたいですか？あなたが訪れたい場所について聞かせてください。",
+              "その場所はどんなところですか？景色は美しいですか？人々はどんな感じですか？"
+            ]},
+            // Family / Friends / Relationships
+            { pattern: /家族|友達|友人|母|父|兄|妹|妹|家|兄弟|姉妹|親戚|恋人/, replies: [
+              "家族はいい人たちですか？家族とは何をするのが好きですか？",
+              "友達と最近何をしましたか？一緒に何をするのが楽しいですか？",
+              "家族や友達とよく遊びますか？何か特別な思い出はありますか？",
+              "あなたの人間関係について聞かせてください。周りにいい人たちはいますか？"
+            ]},
+            // Dreams / Goals / Future
+            { pattern: /夢|目標|将来|なりたい|希望|計画|目指す/, replies: [
+              "素晴らしい夢を持っていますね。その夢を実現するために何をしていますか？",
+              "あなたの目標は何ですか？それを達成するためにどんなことをしていますか？",
+              "将来について考えていますか？あなたの理想の未来はどんな感じですか？",
+              "その夢について詳しく聞きたいです。なぜそれが夢なのですか？"
+            ]},
+            // Questions / Need help
+            { pattern: /質問|わかりません|教えて|どう|なぜ|何で/, replies: [
+              "いい質問ですね。詳しく説明させていただきます。何について質問していますか？",
+              "わかりました。詳しく説明しましょう。何が分からないんですか？",
+              "その理由は複雑ですが、一緒に考えてみましょう。もっと詳しく説明してくれますか？",
+              "質問ありがとうございます。分からないことがあれば、いつでも聞いてください。"
+            ]},
+            // Default for any other Japanese
+            { pattern: /.*/, replies: [
+              "そうですね。とても興味深いです。もっと詳しく聞かせてください。",
+              "なるほど。それについてあなたはどう思いますか？",
+              "面白いですね。続けてください。あなたの考えを聞きたいです。",
+              "わかりました。もっと教えてください。詳しい話を聞きたいです。",
+              "そうなんですか。詳しく話してくれませんか？あなたの気持ちを教えてください。"
+            ]}
+          ];
+          
+          for (let r of responses) {
+            if (r.pattern.test(raw)) {
+              const reply = r.replies[Math.floor(Math.random() * r.replies.length)];
+              return { text: reply, lang: 'ja' };
+            }
+          }
+          
+
+        // ENGLISH responses are now stored in ENGLISH_RESPONSES above
+        for (let r of ENGLISH_RESPONSES) {
+          if (r.pattern.test(t)) {
+            const reply = r.replies[Math.floor(Math.random() * r.replies.length)];
+            return { text: reply, lang: 'en' };
+          }
+        }
+
+        return { text: "That's really interesting! I'd love to hear more about it. Can you tell me what you mean?", lang: 'en' };
+      }
+
+      let _followRunning = false;
+      let _followLastHeard = "";
+      let _followLastHeardTime = 0;
+      function startFollowConversation(transcript){
+        if (!recognition) { initSpeechRecognition(); if(!recognition) { alert('Speech recognition not supported.'); return; } }
+        if (_followRunning) return;
+        _followRunning = true;
+        app.convo.following = true;
+        // Show a hint to speak
+        const hint = document.createElement('div'); hint.className='card'; hint.innerHTML = `<div class="prompt">Follow mode active — speak to start a conversation.</div>`; transcript.appendChild(hint);
+        recognition.interimResults = true;
+        recognition.onresult = async (ev) => {
+          if (!_followRunning || !app.convo.following) return;
+          const lastIndex = ev.results.length - 1;
+          const resultObj = ev.results[lastIndex] && ev.results[lastIndex][0];
+          const interim = resultObj ? resultObj.transcript : '';
+          const isFinal = ev.results && ev.results[lastIndex] && ev.results[lastIndex].isFinal;
+          // show interim live
+          hint.querySelector('.prompt').textContent = `Listening: ${interim}`;
+          if (!isFinal) return;
+          const said = interim.trim();
+          if (!said) return; // ignore empty speech
+          const now = Date.now();
+          // Deduplicate ONLY if we got the exact same transcript within 500ms (fast duplicate from recognizer)
+          if (said === _followLastHeard && (now - _followLastHeardTime) < 500) {
+            // ignore immediate duplicate (recognizer glitch)
+            return;
+          }
+          _followLastHeard = said;
+          _followLastHeardTime = now;
+          // append user line
+          const heardLine = document.createElement('div'); heardLine.className='card'; heardLine.innerHTML = `<div class="prompt">You: ${said}</div>`; transcript.appendChild(heardLine);
+          // generate reply (we'll always speak Japanese and show English subtitle)
+          const { text: replyText, lang: replyLang } = generateFollowReply(said);
+          // build Japanese (jpText) and English subtitle (enText)
+          let jpText = '';
+          let enText = '';
+
+          if (replyLang === 'ja') {
+            jpText = replyText;
+            // Try to produce an English subtitle by matching the user's utterance
+            // against the English response bank (ENGLISH_RESPONSES). If none match,
+            // leave subtitle blank.
+            const t = (said||'').toLowerCase();
+            for (let r of ENGLISH_RESPONSES) {
+              try {
+                if (r.pattern.test(t)) { enText = r.replies[Math.floor(Math.random() * r.replies.length)]; break; }
+              } catch(e){}
+            }
+          } else {
+            // reply is English – use it as subtitle and generate a small JP paraphrase
+            enText = replyText;
+            // naive mapping for common patterns (keep it short and safe)
+            const L = enText.toLowerCase();
+            if (/hello|hi|hey/.test(L)) jpText = 'こんにちは！';
+            else if (/how are you|how are you doing|how's it going/.test(L)) jpText = '元気ですよ、ありがとうございます。あなたは？';
+            else if (/my name is\s+(.+)/i.test(enText)) { const m = enText.match(/my name is\s+(.+)/i); jpText = `私の名前は${m?m[1]:'...'}です。`; }
+            else if (/movie|film/.test(L)) jpText = '映画が好きです。あなたは？';
+            else if (/music|song/.test(L)) jpText = '音楽が好きです。どんなジャンルが好きですか？';
+            else if (/food|eat|sushi|ramen|delicious|yummy/.test(L)) jpText = '美味しそうですね。何を食べましたか？';
+            else if (/thank you|thanks/.test(L)) jpText = 'どういたしまして。';
+            else jpText = 'そうですね。詳しく教えてください。';
+          }
+
+          // Create AI transcript card showing Japanese + English subtitle in brackets
+          const aiLine = document.createElement('div'); aiLine.className='card';
+          const subtitleDiv = document.createElement('div');
+          subtitleDiv.style.color = 'var(--accent-2)';
+          subtitleDiv.style.marginTop = '8px';
+          subtitleDiv.style.fontStyle = 'italic';
+          aiLine.innerHTML = `<div class="prompt">AI: ${jpText}</div><div style="color: var(--muted); margin-top:4px;">[${enText||''}]</div>`;
+          aiLine.appendChild(subtitleDiv);
+          transcript.appendChild(aiLine);
+
+          try { recognition.stop(); } catch(e){}
+          try {
+            await speakJP(jpText, subtitleDiv, enText || '');
+          } catch(e){ console.warn('TTS failed', e); }
+          // small pause then restart listening
+          if (!_followRunning) return;
+          await new Promise(r=>setTimeout(r,300));
+          try { recognition.start(); } catch(e){ setTimeout(()=>{ try{ recognition.start(); }catch(e){} },300); }
+        };
+        recognition.onerror = (e) => { console.warn('Follow recognition error', e); };
+        try { recognition.start(); } catch(e){ setTimeout(()=>{ try{ recognition.start(); }catch(e){} },300); }
+      }
+
+      function stopFollowConversation(){
+        _followRunning = false; app.convo.following = false;
+        try { if (recognition) { recognition.onresult = null; recognition.onerror = null; recognition.stop(); } } catch(e){}
+      }
+    function stopConversation(){
+      if(!app.convo.running) return; app.convo.running=false; btnStop.disabled=true;
+      ensureKanaLettersSection(); app.sectionIndex = app.sections.findIndex(s=>s.id==="kana-letters"); renderTabs(); renderActiveSection();
+    }
+  }
+
+  // ---------- Kana (Hiragana & Katakana) Letters ----------
+  function ensureKanaLettersSection(){ if(!app.sections.find(s=>s.id==="kana-letters")){ app.sections.push({ id:"kana-letters", label:"Kana (Hiragana & Katakana)", render: renderKanaLetters }); renderTabs(); } }
+  function renderKanaLetters(c){
+    const wrap=document.createElement("div"); wrap.className="qa";
+    const info=document.createElement("div"); info.className="badge"; info.textContent="Click any kana to hear it. Hiragana and Katakana are shown below.";
+    wrap.appendChild(info);
+    const hiraTitle=document.createElement("h3"); hiraTitle.textContent="Hiragana";
+    const hiraGrid=document.createElement("div"); hiraGrid.className="practice-grid";
+    KANA_DATA.hiragana.forEach(k=>{ const d=document.createElement("div"); d.className="practice-item"; d.innerHTML=`<div class="jp">${k.jp}</div><div class="en">${k.ro}</div>`; d.addEventListener("click",()=>speakJP(k.jp)); hiraGrid.appendChild(d); });
+    const kataTitle=document.createElement("h3"); kataTitle.textContent="Katakana";
+    const kataGrid=document.createElement("div"); kataGrid.className="practice-grid";
+    KANA_DATA.katakana.forEach(k=>{ const d=document.createElement("div"); d.className="practice-item"; d.innerHTML=`<div class="jp">${k.jp}</div><div class="en">${k.ro}</div>`; d.addEventListener("click",()=>speakJP(k.jp)); kataGrid.appendChild(d); });
+    wrap.append(hiraTitle, hiraGrid, kataTitle, kataGrid); c.appendChild(wrap);
+  }
+
+  // ---------- Speech helpers ----------
+  function speakJP(text, subtitleDiv = null, englishText = '') {
+    if (!window.speechSynthesis) {
+      console.warn("Speech synthesis not supported");
+      return Promise.reject("Speech synthesis not supported");
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "ja-JP";
+        // Use cached voice or find a new one
+        u.voice = (app.voices && app.voices.ja) || 
+                 speechSynthesis.getVoices().find(v => v.lang.startsWith("ja")) || 
+                 null;
+                 
+        // Show subtitle if element is provided
+        if (subtitleDiv && englishText) {
+          subtitleDiv.textContent = "Speaking: " + englishText;
+          u.onend = () => {
+            subtitleDiv.textContent = "✓ Complete";
+            resolve();
+          };
+        } else {
+          u.onend = () => resolve();
+        }
+        
+        u.onerror = (e) => {
+          if (subtitleDiv) {
+            subtitleDiv.textContent = "Speech failed";
+          }
+          console.warn("Speech synthesis error:", e);
+          reject(e);
+        };
+        
+        // Cancel any ongoing speech
+        speechSynthesis.cancel();
+        // Speak with a slight delay to ensure proper initialization
+        setTimeout(() => {
+          try {
+            speechSynthesis.speak(u);
+          } catch (err) {
+            if (subtitleDiv) {
+              subtitleDiv.textContent = "Speech failed";
+            }
+            console.warn("Speech speak error:", err);
+            reject(err);
+          }
+        }, 100);
+      } catch (err) {
+        if (subtitleDiv) {
+          subtitleDiv.textContent = "Speech failed";
+        }
+        console.warn("Speech setup error:", err);
+        reject(err);
+      }
+    });
+  }
+  
+  function speakEN(text) {
+    if (!window.speechSynthesis) {
+      console.warn("Speech synthesis not supported");
+      return Promise.reject("Speech synthesis not supported");
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        // Use cached voice or find a new one
+        u.voice = (app.voices && app.voices.en) || 
+                 speechSynthesis.getVoices().find(v => v.lang.startsWith("en")) || 
+                 null;
+        u.onend = () => resolve();
+        u.onerror = (e) => {
+          console.warn("Speech synthesis error:", e);
+          reject(e);
+        };
+        // Cancel any ongoing speech
+        speechSynthesis.cancel();
+        // Speak with a slight delay to ensure proper initialization
+        setTimeout(() => {
+          try {
+            speechSynthesis.speak(u);
+          } catch (err) {
+            console.warn("Speech speak error:", err);
+            reject(err);
+          }
+        }, 100);
+      } catch (err) {
+        console.warn("Speech setup error:", err);
+        reject(err);
+      }
+    });
+  }
+      // Lightweight Japanese -> English subtitle fallback for common intents.
+      // This provides a short English subtitle when the AI reply is in Japanese
+      // and a direct translation isn't available. It's intentionally conservative
+      // (short phrases) to avoid long or incorrect translations.
+      function jpToEnSubtitle(jpText, userText) {
+        const t = (jpText || "" ).toLowerCase();
+        const u = (userText || "").toLowerCase();
+        // Greetings
+        if (/こんにちは|おはよう|こんばんは|やあ|もしもし/.test(t) || /hello|hi|hey/.test(u)) return 'Hello!';
+        if (/元気/.test(t) || /how are you|how's it going/.test(u)) return `I'm fine, thanks. How about you?`;
+        if (/名前|なまえ/.test(t) || /what is your name|who are you/.test(u)) return `My name is ${app.speakingCharacter?.name||'Speaker'}.`; 
+        if (/日本語|話せ|話す|できます|知って/.test(t) || /japanese/.test(u)) return `Yes — I can speak Japanese.`;
+        if (/ありがとう|どうも|感謝|お礼/.test(t) || /thank you|thanks/.test(u)) return `You're welcome.`;
+        if (/食べ|ご飯|寿司|ラーメン|おいしい|美味しい/.test(t) || /food|eat|sushi|ramen/.test(u)) return `That sounds delicious. Tell me more.`;
+        if (/天気|季節|雨|晴れ|雪|暑い|寒い/.test(t) || /weather|rain|snow|sunny/.test(u)) return `How's the weather where you are?`;
+        if (/勉強|学習|学校|試験|テスト/.test(t) || /study|learning|school|exam/.test(u)) return `How's your studying going?`;
+        if (/仕事|働く|職場|会社/.test(t) || /work|job|career/.test(u)) return `Tell me about your work.`;
+        if (/趣味|音楽|映画|アニメ|ゲーム/.test(t) || /hobby|music|movie|anime/.test(u)) return `That sounds fun — tell me more!`;
+        if (/旅行|行き|旅|場所|観光/.test(t) || /travel|trip|visit/.test(u)) return `Where did you go? Any highlights?`;
+        if (/夢|目標|将来/.test(t) || /dream|goal|future/.test(u)) return `What's your goal? Tell me about it.`;
+        if (/質問|教えて|わかりません/.test(t) || /what|why|how|explain|tell me/.test(u)) return `That's a good question — can you say more?`;
+        // Fallback: keep it short and invite elaboration
+        if (t && t.length < 80) return `I see. Please tell me more.`;
+        return ``;
+      }
+  function recordAndEvaluate(targetJP){
+    if(!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)){ alert("Speech recognition not supported."); return; }
+    const RecCls = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec=new RecCls(); rec.lang="ja-JP"; rec.interimResults=false; rec.maxAlternatives=1;
+    rec.onresult=(e)=>{ const said=e.results[0][0].transcript||""; const s=similarity(normalizeKana(targetJP), normalizeKana(said)); alert(s>0.7?`Good! Recognized: ${said}`:`Try again. Heard: ${said}`); };
+    rec.onerror=()=>alert("Recognition error"); rec.start();
+  }
+  function normalizeKana(s){ return (s||"").replace(/[\u3041-\u3096]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/\s+/g,"").toLowerCase(); }
+  // Inject microphone UI into the Speaking Test when it's rendered and help users enable the mic
+  (function(){
+    function injectMicUI(container){
+      try{
+        if(!container) return;
+        // guard: only run on the Speaking Test layout (it shows a Conductor badge and a Start button)
+        const hdr = container.querySelector('.badge');
+        const controls = container.querySelector('.actions');
+        if(!hdr || !controls) return;
+        if(!hdr.textContent.includes('Conductor')) return;
+        if(container.querySelector('#mic-status')) return; // already injected
+
+        const micStatus = document.createElement('span'); micStatus.className='badge'; micStatus.id='mic-status'; micStatus.textContent='Mic: unknown';
+        const micEnableBtn = document.createElement('button'); micEnableBtn.className='secondary'; micEnableBtn.textContent='Enable Microphone';
+        micEnableBtn.addEventListener('click', async ()=>{
+          micEnableBtn.disabled = true;
+          micStatus.textContent = 'Requesting...'; micStatus.className='badge';
+          // Use ensureMicrophoneAccess which performs a user-gesture getUserMedia
+          const ok = await ensureMicrophoneAccess(5000);
+          if(ok){ micStatus.className='badge success'; micStatus.textContent='Mic: enabled'; initSpeechRecognition(); }
+          else { micStatus.className='badge danger'; micStatus.textContent='Mic: denied / unavailable'; alert('Microphone access was denied or unavailable. On mobile, allow microphone when prompted or enable it in site/OS settings.'); }
+          micEnableBtn.disabled = false;
+        });
+
+        const hdrControls = document.createElement('div'); hdrControls.style.display='flex'; hdrControls.style.gap='8px'; hdrControls.style.alignItems='center';
+        hdrControls.appendChild(micStatus); hdrControls.appendChild(micEnableBtn);
+
+        // place the mic controls between header and the action buttons
+        const firstAction = controls;
+        firstAction.parentNode.insertBefore(hdrControls, controls);
+
+        // prevent starting conversation if mic is clearly denied
+        const startBtn = controls.querySelector('button.primary');
+        if(startBtn){
+          // capturing listener so we can stop the original handler when necessary
+          startBtn.addEventListener('click', function(e){
+            if(micStatus.classList.contains('badge') && micStatus.classList.contains('danger')){
+              e.stopImmediatePropagation();
+              alert('Microphone access appears blocked. Please enable the microphone via the Enable Microphone button or your browser site settings before starting.');
+            }
+          }, true);
+        }
+      }catch(err){ /* safe no-op */ }
+    }
+
+    // Observe the main content area for the Speaking Test being rendered
+    const obs = new MutationObserver((m)=>{
+      for(const rec of m){
+        for(const n of rec.addedNodes){
+          if(!(n instanceof HTMLElement)) continue;
+          // if the added node contains the Conductor badge and Start button, inject
+          if(n.querySelector && (n.querySelector('.badge') || n.querySelector('.actions')) ){
+            injectMicUI(n);
+          }
+        }
+      }
+    });
+    // start observing
+    try{ obs.observe(document.getElementById('section-content') || document.body, { childList:true, subtree:true }); }catch(e){}
+    // Also try to inject now if speaking test is already visible
+    try{ const curr = document.getElementById('section-content'); if(curr) injectMicUI(curr); }catch(e){}
+  })();
+
+  function similarity(a,b){ if(!a||!b) return 0; const L=Math.max(a.length,b.length); let m=0; for(let i=0;i<Math.min(a.length,b.length);i++) if(a[i]===b[i]) m++; return m/L; }
+})();
+	</script>
+</body>
+</html>
